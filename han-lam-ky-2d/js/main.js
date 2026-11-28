@@ -17,7 +17,7 @@ import {
 import { buildExam, gradeExam } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
 import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js';
-import { loadSceneImages } from './imgloader.js';
+import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js';
 
 // ---------------------------------------------------------------------------
 // Trạng thái + DOM
@@ -35,6 +35,19 @@ const sceneImg = $('scene-img');
 const hotspotsEl = $('hotspots');
 const labelsEl = $('scene-labels');
 const fadeEl = $('scene-fade');
+
+// Ví dụ có thể là chuỗi hoặc object {hanzi, pinyin, meaning} (QUESTS/LESSONS
+// dùng object). String(object) ra "[object Object]" nên phải định dạng rõ.
+function formatExample(ex) {
+  if (ex == null) return '';
+  if (typeof ex === 'string') return ex;
+  if (typeof ex === 'object') {
+    const head = (ex.hanzi || '') + (ex.pinyin ? ' (' + ex.pinyin + ')' : '');
+    const tail = ex.meaning ? ' — ' + ex.meaning : '';
+    return (head + tail).trim() || '';
+  }
+  return String(ex);
+}
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
@@ -191,8 +204,18 @@ function openDialogue(npcId) {
     svg.classList.add('hidden');
     if (fb) {
       ph.classList.remove('hidden');
-      ph.style.background = fb.color;
-      $('portrait-ph-char').textContent = fb.char;
+      // Có tranh chân dung thật (đợt 2) thì dùng ảnh; chưa có thì dùng khung tạm.
+      const imgUrl = PORTRAIT_URLS[npcId];
+      if (imgUrl) {
+        ph.style.backgroundImage = 'url(' + imgUrl + ')';
+        ph.style.backgroundSize = 'cover';
+        ph.style.backgroundPosition = 'center top';
+        $('portrait-ph-char').textContent = '';
+      } else {
+        ph.style.backgroundImage = '';
+        ph.style.background = fb.color;
+        $('portrait-ph-char').textContent = fb.char;
+      }
     } else {
       ph.classList.add('hidden');
     }
@@ -212,7 +235,7 @@ function openDialogue(npcId) {
     $('dialogue-hanzi').textContent = q.hanzi || '';
     $('dialogue-pinyin').textContent = q.pinyin || '';
     $('dialogue-meaning').textContent = q.meaning || '';
-    $('dialogue-example').innerHTML = q.example ? escapeHtml(q.example) : '';
+    $('dialogue-example').innerHTML = q.example ? escapeHtml(formatExample(q.example)) : '';
     $('dialogue-question').textContent = q.question || '';
     listenText = q.hanzi || dlg.greeting;
     q.options.forEach((opt, i) => {

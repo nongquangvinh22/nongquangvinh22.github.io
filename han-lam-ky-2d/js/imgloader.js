@@ -9,6 +9,16 @@
 
 import { SCENES, SCENE_ORDER } from './scenes.js';
 
+// Chân dung thật (đợt 2) — key là npcId, value là đường dẫn .jpg gốc.
+// Loader thử tải bản .b64 tương ứng trên repo; thất bại thì giữ .jpg gốc.
+export const PORTRAIT_FILES = {
+  teaOwner: './assets/portraits/ong-tra.jpg',
+  seller: './assets/portraits/co-ban-banh.jpg'
+};
+
+// Blob URL sau khi giải mã .b64 (hoặc .jpg gốc nếu .b64 không tải được).
+export const PORTRAIT_URLS = {};
+
 function b64ToBlob(b64, type) {
   const bin = atob(b64.trim());
   const len = bin.length;
@@ -17,23 +27,37 @@ function b64ToBlob(b64, type) {
   return new Blob([bytes], { type });
 }
 
-async function loadOne(id) {
-  const scene = SCENES[id];
-  if (!scene || !scene.image) return;
-  const b64Url = scene.image.replace(/\.jpg$/, '.jpg.b64');
+async function loadB64Image(jpgUrl) {
+  const b64Url = jpgUrl.replace(/\.jpg$/, '.jpg.b64');
   try {
     const res = await fetch(b64Url);
-    if (!res.ok) return; // giữ .jpg gốc
+    if (!res.ok) return null;
     const text = await res.text();
-    if (!text || text.length < 1000) return;
-    const blob = b64ToBlob(text, 'image/jpeg');
-    scene.image = URL.createObjectURL(blob);
+    if (!text || text.length < 1000) return null;
+    return URL.createObjectURL(b64ToBlob(text, 'image/jpeg'));
   } catch (_err) {
-    // Lỗi mạng/file — giữ nguyên đường dẫn .jpg gốc.
+    return null;
   }
 }
 
-// Nạp song song cả 4 cảnh; không bao giờ reject (lỗi từng cảnh đã nuốt).
+async function loadOne(id) {
+  const scene = SCENES[id];
+  if (!scene || !scene.image) return;
+  const url = await loadB64Image(scene.image);
+  if (url) scene.image = url;
+  // Thất bại → giữ nguyên đường dẫn .jpg gốc.
+}
+
+async function loadPortrait(npcId) {
+  const jpgUrl = PORTRAIT_FILES[npcId];
+  if (!jpgUrl) return;
+  PORTRAIT_URLS[npcId] = (await loadB64Image(jpgUrl)) || jpgUrl;
+}
+
+// Nạp song song cả cảnh + chân dung; không bao giờ reject (lỗi từng ảnh đã nuốt).
 export async function loadSceneImages() {
-  await Promise.all(SCENE_ORDER.map((id) => loadOne(id)));
+  await Promise.all([
+    ...SCENE_ORDER.map((id) => loadOne(id)),
+    ...Object.keys(PORTRAIT_FILES).map((npcId) => loadPortrait(npcId))
+  ]);
 }

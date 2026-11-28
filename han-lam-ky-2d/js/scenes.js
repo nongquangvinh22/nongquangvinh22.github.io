@@ -21,7 +21,7 @@ export const PORTRAIT_FALLBACK = {
   student3: { char: '强', color: '#3a6b7a' }
 };
 
-export const SCENE_ORDER = ['pho-hoa', 'cong-truong', 'lop-hoc', 'truong-thi'];
+export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'cong-truong', 'lop-hoc', 'truong-thi'];
 
 export const SCENES = {
   'pho-hoa': {
@@ -31,11 +31,33 @@ export const SCENES = {
     // Panorama hoàng hôn 2736×912: quán trà bên trái, phố chợ ở giữa,
     // sạp hàng bên phải. Người đưa thư áo xanh đang đi giữa phố.
     hotspots: [
-      { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'npc', npc: 'teaOwner' },
+      { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'goto', scene: 'quan-tra' },
       { id: 'seller', x: 0.84, y: 0.86, label: '🍎 Cô Bán Bánh', kind: 'npc', npc: 'seller' },
-      { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'npc', npc: 'noodleOwner' },
+      { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'goto', scene: 'quan-mi' },
       { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
+    ],
+    labels: []
+  },
+  'quan-tra': {
+    id: 'quan-tra',
+    name: 'Quán trà',
+    image: './assets/scenes/quan-tra.jpg',
+    // Quán trà: quầy pha trà bên phải, bàn trà ở giữa và bên trái.
+    hotspots: [
+      { id: 'teaOwner', x: 0.70, y: 0.62, label: '🍵 Ông Trà', kind: 'npc', npc: 'teaOwner' },
+      { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  'quan-mi': {
+    id: 'quan-mi',
+    name: 'Quán mì',
+    image: './assets/scenes/quan-mi.jpg',
+    // Quán mì: nồi mì bốc hơi ở giữa-trái, phố đá bên phải.
+    hotspots: [
+      { id: 'noodleOwner', x: 0.35, y: 0.55, label: '🍜 Anh Mì', kind: 'npc', npc: 'noodleOwner' },
+      { id: 'back', x: 0.88, y: 0.88, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
     ],
     labels: []
   },
@@ -75,7 +97,7 @@ export const SCENES = {
     image: './assets/scenes/truong-thi.jpg',
     hotspots: [
       { id: 'examiner', x: 0.50, y: 0.48, label: '👨‍⚖️ Quan chủ khảo', kind: 'npc', npc: 'examiner' },
-      { id: 'exam-desk', x: 0.50, y: 0.85, label: '🪑 Ngồi vào bàn thi', kind: 'exam', npc: null },
+      { id: 'exam-desk', x: 0.50, y: 0.80, label: '🪑 Ngồi vào bàn thi', kind: 'exam', npc: null },
       { id: 'exit', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
     ],
     labels: []
