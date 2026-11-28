@@ -1,0 +1,87 @@
+// Hán Lâm Ký (汉林记) — Bản 2D chuyển cảnh: định nghĩa cảnh + điểm nóng.
+// © Nông Quang Vinh
+//
+// Tọa độ điểm nóng/nhãn: tỉ lệ (0–1) theo KHUNG HÌNH GỐC của ảnh nền.
+// main.js tự đổi tỉ lệ này thành vị trí pixel theo đúng vùng ảnh đang hiển
+// thị (object-fit: cover) nên điểm nóng luôn bám đúng chi tiết trong tranh
+// dù màn hình dọc hay ngang.
+// Thêm cảnh mới: thêm 1 file ảnh vào assets/scenes/ + 1 mục ở đây + 1 nút
+// ở thanh địa điểm trong index.html — không cần sửa kiến trúc.
+
+// Chân dung tạm cho NPC chưa có tranh riêng đợt 2: chữ Hán trên nền màu áo.
+// Thầy đồ dùng chân dung SVG có sẵn trong index.html (#dialogue-portrait).
+export const PORTRAIT_FALLBACK = {
+  seller: { char: '包', color: '#2e7d4f' },
+  teaOwner: { char: '茶', color: '#2f6f6a' },
+  noodleOwner: { char: '面', color: '#b06a2e' },
+  courier: { char: '信', color: '#4a6b8a' },
+  examiner: { char: '考', color: '#7a2e2e' },
+  student1: { char: '安', color: '#6b7a3a' },
+  student2: { char: '平', color: '#8a6b3a' },
+  student3: { char: '强', color: '#3a6b7a' }
+};
+
+export const SCENE_ORDER = ['pho-hoa', 'cong-truong', 'lop-hoc', 'truong-thi'];
+
+export const SCENES = {
+  'pho-hoa': {
+    id: 'pho-hoa',
+    name: 'Phố Hoa',
+    image: './assets/scenes/pho-hoa.jpg',
+    // Panorama hoàng hôn 2736×912: quán trà bên trái, phố chợ ở giữa,
+    // sạp hàng bên phải. Người đưa thư áo xanh đang đi giữa phố.
+    hotspots: [
+      { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'npc', npc: 'teaOwner' },
+      { id: 'seller', x: 0.84, y: 0.86, label: '🍎 Cô Bán Bánh', kind: 'npc', npc: 'seller' },
+      { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'npc', npc: 'noodleOwner' },
+      { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
+      { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
+    ],
+    labels: []
+  },
+  'cong-truong': {
+    id: 'cong-truong',
+    name: 'Cổng trường',
+    image: './assets/scenes/cong-truong.jpg',
+    hotspots: [
+      { id: 'enter', x: 0.50, y: 0.60, label: '🚪 Vào lớp học', kind: 'goto', scene: 'lop-hoc' },
+      { id: 'back', x: 0.10, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    // Biển gỗ trên cổng đang TRỐNG trong tranh — game ghi chữ 學堂 lên.
+    labels: [
+      { id: 'school-sign', x: 0.50, y: 0.40, text: '學堂', className: 'sign-label' }
+    ]
+  },
+  'lop-hoc': {
+    id: 'lop-hoc',
+    name: 'Lớp học',
+    image: './assets/scenes/lop-hoc.jpg',
+    hotspots: [
+      { id: 'teacher', x: 0.80, y: 0.72, label: '👨‍🏫 Thầy Đồ Lâm', kind: 'npc', npc: 'teacher' },
+      { id: 'student1', x: 0.20, y: 0.62, label: 'Học trò An', kind: 'npc', npc: 'student1' },
+      { id: 'student2', x: 0.38, y: 0.70, label: 'Học trò Bình', kind: 'npc', npc: 'student2' },
+      { id: 'student3', x: 0.55, y: 0.66, label: 'Học trò Cường', kind: 'npc', npc: 'student3' },
+      { id: 'exit', x: 0.04, y: 0.50, label: '🚪 Ra cổng trường', kind: 'goto', scene: 'cong-truong' }
+    ],
+    // Bảng đen trong tranh đang TRỐNG — game ghi chữ bài học lên.
+    // id 'blackboard-text': main.js cập nhật nội dung mỗi khi gặp thầy.
+    labels: [
+      { id: 'blackboard-text', x: 0.30, y: 0.385, text: '你好', className: 'blackboard-label' }
+    ]
+  },
+  'truong-thi': {
+    id: 'truong-thi',
+    name: 'Trường thi',
+    image: './assets/scenes/truong-thi.jpg',
+    hotspots: [
+      { id: 'examiner', x: 0.50, y: 0.48, label: '👨‍⚖️ Quan chủ khảo', kind: 'npc', npc: 'examiner' },
+      { id: 'exam-desk', x: 0.50, y: 0.85, label: '🪑 Ngồi vào bàn thi', kind: 'exam', npc: null },
+      { id: 'exit', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  }
+};
+
+export function getScene(id) {
+  return SCENES[id] || SCENES['pho-hoa'];
+}

@@ -1,0 +1,307 @@
+/* Hán Lâm Ký (汉林记) — Bản 2D chuyển cảnh.
+   Giao diện phong cách giấy cổ, vàng kim, con dấu đỏ (kế thừa bản 3D).
+   © Nông Quang Vinh */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --parchment: #f7ead0;
+  --parchment-2: #efe0bd;
+  --ink: #3a2a18;
+  --gold: #c9973f;
+  --gold-dark: #9a742a;
+  --seal-red: #b3261e;
+  --panel-bg: rgba(247, 234, 208, 0.94);
+}
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: "Be Vietnam Pro", "Noto Sans", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--ink);
+  background: #1a2a1a;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- Bản quyền: luôn hiển thị góc dưới phải ---------- */
+#copyright {
+  position: fixed; right: 10px; bottom: 8px; z-index: 9999;
+  font-size: 12px; color: #fff; opacity: 0.85;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  pointer-events: none; white-space: nowrap;
+}
+
+/* ---------- Panel giấy cổ dùng chung ---------- */
+.panel {
+  background: var(--panel-bg);
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.35), inset 0 0 30px rgba(201,151,63,0.15);
+  padding: 12px 14px;
+}
+
+button {
+  font-family: inherit; cursor: pointer;
+  background: linear-gradient(180deg, #e8c877, #c9973f);
+  color: #2a1c08; border: 1px solid var(--gold-dark); border-radius: 8px;
+  padding: 9px 16px; font-weight: 700; font-size: 15px;
+}
+button:hover { filter: brightness(1.08); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.secondary { background: linear-gradient(180deg, #fdf6e3, #e8d9b0); }
+
+/* ---------- Cảnh 2D toàn màn hình ---------- */
+#scene {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background: #1a2a1a;
+}
+#scene-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+  display: block; user-select: none; -webkit-user-drag: none;
+}
+#scene-labels, #hotspots { position: absolute; inset: 0; pointer-events: none; }
+#scene-fade {
+  position: absolute; inset: 0; background: #1a140d;
+  opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+}
+#scene-fade.on { opacity: 1; }
+
+/* Nhãn chữ vẽ lên tranh (biển 學堂, chữ trên bảng đen...) */
+.scene-label {
+  position: absolute; transform: translate(-50%, -50%);
+  font-family: "Noto Serif SC", "Noto Serif", serif; font-weight: 900;
+  color: #f7ead0; text-align: center; line-height: 1.1;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.75); pointer-events: none;
+  white-space: nowrap;
+}
+.scene-label.sign-label { font-size: clamp(26px, 4.5vw, 52px); letter-spacing: 0.12em; }
+.scene-label.blackboard-label {
+  font-size: clamp(20px, 3.4vw, 40px); color: #fff8dc;
+}
+.scene-label.blackboard-label small {
+  display: block; font-size: 0.45em; font-family: "Be Vietnam Pro", sans-serif;
+  font-weight: 500; color: #e8d9b0; margin-top: 2px;
+}
+
+/* ---------- Điểm nóng (hotspot) ---------- */
+.hotspot {
+  position: absolute; transform: translate(-50%, -50%);
+  pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: none; padding: 6px; min-width: 44px; min-height: 44px;
+}
+.hotspot .hotspot-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe9b0, #c9973f);
+  border: 2px solid #fff8dc;
+  box-shadow: 0 0 0 3px rgba(201,151,63,0.55), 0 0 14px rgba(255,220,130,0.9);
+  animation: hotspot-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hotspot-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(201,151,63,0.55), 0 0 10px rgba(255,220,130,0.7); }
+  50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(201,151,63,0.35), 0 0 18px rgba(255,220,130,1); }
+}
+.hotspot .hotspot-label {
+  font-size: 12.5px; font-weight: 700; color: #fff8dc;
+  background: rgba(40, 28, 12, 0.78); border: 1px solid var(--gold);
+  border-radius: 12px; padding: 2px 9px; white-space: nowrap;
+  text-shadow: none;
+}
+.hotspot:hover .hotspot-label, .hotspot:focus-visible .hotspot-label {
+  background: rgba(179, 38, 30, 0.9);
+}
+.hotspot.npc .hotspot-dot { background: radial-gradient(circle, #ffd9d0, #b3261e); }
+
+/* ---------- Thanh địa điểm ---------- */
+#scene-bar {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  z-index: 15; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  max-width: 96vw; padding: 6px;
+}
+#scene-bar button {
+  padding: 8px 14px; font-size: 14px;
+  background: linear-gradient(180deg, rgba(253,246,227,0.97), rgba(232,217,176,0.97));
+}
+#scene-bar button.active {
+  background: var(--seal-red); color: #fff; border-color: #7d1712;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed; top: 12px; left: 12px; z-index: 20; min-width: 240px;
+}
+#hud-name { font-size: 18px; font-weight: 800; }
+#hud-rank {
+  font-family: "Noto Serif SC", "Noto Serif", serif;
+  font-size: 17px; color: var(--seal-red); font-weight: 700;
+}
+#hud-xp { font-size: 13px; margin-top: 2px; }
+#xp-bar {
+  height: 10px; background: #d8c49a; border: 1px solid var(--gold-dark);
+  border-radius: 6px; margin-top: 5px; overflow: hidden;
+}
+#xp-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #c9973f, #e8c877); transition: width 0.4s;
+}
+#hud-buttons { margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap; }
+#hud-buttons button { padding: 6px 10px; font-size: 13px; }
+#btn-sound.muted { opacity: 0.6; }
+
+#quest-panel {
+  position: fixed; top: 12px; right: 12px; z-index: 20;
+  width: 250px; max-width: 42vw;
+}
+#quest-panel h2 { font-size: 15px; margin-bottom: 6px; color: var(--seal-red); }
+#quest-list { list-style: none; font-size: 13.5px; line-height: 1.6; }
+#quest-list li::before { content: "📜 "; }
+
+/* ---------- Hướng dẫn ---------- */
+#help-panel {
+  position: fixed; left: 12px; bottom: 64px; z-index: 20;
+  font-size: 12.5px; line-height: 1.6; max-width: 320px;
+}
+#help-panel b { color: var(--seal-red); }
+
+/* ---------- Hội thoại ---------- */
+#dialogue-panel {
+  position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%);
+  z-index: 30; width: min(620px, 94vw); max-height: 72vh; overflow-y: auto;
+}
+#dialogue-npc { font-size: 18px; color: var(--seal-red); margin-bottom: 4px; }
+#dialogue-text { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+#dialogue-hanzi {
+  font-family: "Noto Serif SC", "Noto Serif", serif;
+  font-size: 30px; text-align: center; margin: 6px 0 2px;
+}
+#dialogue-pinyin { text-align: center; font-size: 16px; color: #6b4a1a; font-style: italic; }
+#dialogue-meaning { text-align: center; font-size: 15px; margin-bottom: 4px; }
+#dialogue-example {
+  font-size: 13.5px; background: rgba(201,151,63,0.14);
+  border-left: 3px solid var(--gold); padding: 7px 9px; margin: 8px 0;
+  line-height: 1.55;
+}
+#dialogue-example .hanzi { font-family: "Noto Serif SC", serif; font-size: 16px; }
+#dialogue-question { font-weight: 700; margin: 10px 0 6px; }
+#dialogue-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#dialogue-options button { font-size: 14px; }
+#dialogue-options button.correct { background: #4caf50; color: #fff; border-color: #2e7d32; }
+#dialogue-options button.wrong { background: #e57373; color: #fff; border-color: #b3261e; }
+/* Phố Hoa: câu gọi món dài (chữ + Pinyin + nghĩa) nên xếp 1 cột */
+#dialogue-options.order-options { grid-template-columns: 1fr; }
+#dialogue-options.order-options button { text-align: left; }
+#dialogue-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
+/* ---------- Chân dung trong hội thoại ---------- */
+#dialogue-portrait { float: left; width: 86px; height: 86px; margin: 2px 12px 6px 0; }
+#dialogue-portrait svg { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+/* Chân dung tạm cho NPC chưa có tranh riêng: chữ Hán trên nền màu áo */
+#dialogue-portrait-ph {
+  float: left; width: 86px; height: 86px; margin: 2px 12px 6px 0;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: "Noto Serif SC", serif; font-size: 44px; font-weight: 900; color: #fff8dc;
+  border: 3px solid var(--gold); box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+/* ---------- Sổ học tập ---------- */
+#study-panel {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 40; width: min(640px, 94vw); max-height: 84vh; overflow-y: auto;
+}
+.study-item { border-bottom: 1px solid #d8c49a; padding: 10px 2px; }
+.study-schedule { list-style: none; font-size: 14px; line-height: 1.7; margin: 6px 0; }
+.study-schedule li::before { content: "🕰️ "; }
+.study-item h3 { font-size: 16px; margin-bottom: 4px; }
+.study-item--done h3 { color: #2e7d32; }
+.study-hanzi { font-family: "Noto Serif SC", serif; font-size: 24px; }
+.study-pinyin { font-style: italic; color: #6b4a1a; }
+.study-meaning, .study-example, .study-xp { font-size: 14px; line-height: 1.55; }
+.study-tones { margin-top: 6px; }
+.study-tones .tone-btn { padding: 5px 9px; font-size: 13px; margin: 2px; }
+.font-test {
+  margin-top: 12px; padding: 10px; background: rgba(201,151,63,0.12);
+  border: 1px dashed var(--gold); font-size: 14px; line-height: 1.7;
+}
+.font-test p:nth-child(2) { font-family: "Noto Serif SC", serif; }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+  z-index: 50; display: none; background: rgba(40, 28, 12, 0.92); color: #ffe9b0;
+  padding: 10px 18px; border-radius: 8px; border: 1px solid var(--gold);
+  font-size: 15px; max-width: 90vw; text-align: center;
+}
+
+/* ---------- Màn hình bắt đầu ---------- */
+#start-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(30,45,30,0.55), rgba(10,18,12,0.88));
+  padding: 16px;
+}
+#start-card {
+  width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; text-align: center;
+  padding: 26px 28px; position: relative;
+}
+#start-card .seal {
+  position: absolute; top: 12px; right: 14px; width: 52px; height: 52px;
+  background: var(--seal-red); color: #fff; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Noto Serif SC", serif; font-size: 24px; font-weight: 700;
+  transform: rotate(6deg); box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+#start-card h1 {
+  font-family: "Noto Serif SC", "Noto Serif", serif;
+  font-size: 44px; color: var(--seal-red); letter-spacing: 6px; line-height: 1.1;
+}
+#start-card h2 { font-size: 22px; letter-spacing: 4px; margin-top: 2px; }
+#start-card p { font-size: 14.5px; line-height: 1.65; margin: 12px 0; }
+#player-name {
+  width: 100%; padding: 11px 12px; font-size: 16px; font-family: inherit;
+  border: 2px solid var(--gold); border-radius: 8px; background: #fffdf5;
+  text-align: center; margin: 6px 0 12px;
+}
+#btn-start { font-size: 18px; padding: 12px 34px; width: 100%; }
+#start-card .font-test { text-align: left; font-size: 13px; }
+
+/* ---------- Gợi ý xoay ngang (chỉ màn hình dọc + thiết bị cảm ứng) ---------- */
+#rotate-hint {
+  display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 150; align-items: center; gap: 10px;
+  background: var(--panel-bg); border: 2px solid var(--gold); border-radius: 10px;
+  padding: 10px 16px; font-size: 15px; font-weight: 700; color: var(--ink);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.35); white-space: nowrap; max-width: 94vw;
+}
+#rotate-hint .rotate-icon { font-size: 22px; color: var(--seal-red); }
+
+/* ---------- Panel bài thi ---------- */
+#exam-panel {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 60; width: min(640px, 94vw); max-height: 84vh; overflow-y: auto;
+}
+#exam-panel h2 { font-size: 18px; color: var(--seal-red); margin-bottom: 6px; }
+#exam-panel p { font-size: 14.5px; line-height: 1.55; margin: 8px 0; }
+#exam-panel .exam-q { font-weight: 700; margin-top: 12px; }
+#exam-panel .exam-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+#exam-panel .exam-opts button { font-size: 14px; }
+#exam-panel .exam-result-correct { color: #2e7d32; }
+#exam-panel .exam-result-wrong { color: #b3261e; }
+button.selected { outline: 3px solid var(--seal-red); background: linear-gradient(180deg, #f6d98a, #d9a441); }
+
+/* ---------- Responsive ---------- */
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate-hint { display: flex; }
+}
+@media (max-width: 768px) {
+  #dialogue-portrait, #dialogue-portrait-ph { width: 64px; height: 64px; }
+  #dialogue-portrait-ph { font-size: 32px; }
+  #quest-panel { width: 200px; }
+  #hud { min-width: 190px; }
+  #start-card h1 { font-size: 34px; }
+  #dialogue-options { grid-template-columns: 1fr; }
+  #dialogue-panel { bottom: 76px; max-height: 66vh; }
+  #help-panel { display: none; }
+  #exam-panel .exam-opts { grid-template-columns: 1fr; }
+  .hotspot .hotspot-label { font-size: 11px; }
+}
