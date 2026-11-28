@@ -13,7 +13,10 @@ import { SCENES, SCENE_ORDER } from './scenes.js';
 // Loader thử tải bản .b64 tương ứng trên repo; thất bại thì giữ .jpg gốc.
 export const PORTRAIT_FILES = {
   teaOwner: './assets/portraits/ong-tra.jpg',
-  seller: './assets/portraits/co-ban-banh.jpg'
+  seller: './assets/portraits/co-ban-banh.jpg',
+  noodleOwner: './assets/portraits/anh-mi.jpg',
+  examiner: './assets/portraits/quan-chu-khao.jpg',
+  courier: './assets/portraits/anh-dua-thu.jpg'
 };
 
 // Blob URL sau khi giải mã .b64 (hoặc .jpg gốc nếu .b64 không tải được).
