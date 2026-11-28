@@ -6,6 +6,7 @@
 // hình cầu / hình trụ thuôn / hình nón / torus / LatheGeometry / CapsuleGeometry.
 
 import * as THREE from 'three';
+import { loadB64GLB } from './assets.js'; // nạp model thầy đồ (Village head, CC-BY-4.0)
 
 // ---------------------------------------------------------------------------
 // Vật liệu dùng chung
@@ -481,6 +482,24 @@ export function createNPCs(scene) {
         }
       },
     });
+
+    // Đợt 28/11/2026 — Thầy Đồ Lâm bằng model thật (Village head, Hipuff,
+    // CC-BY-4.0, xem ASSETS.md): file .glb gốc có node scale 33,3349
+    // (kích thước render tới 66,7 m!) nên phải thu về 0,03 mới cao 2,0 m;
+    // chân model đã chạm đất (y≈0) nên KHÔNG cộng y. Model mặt về +Z
+    // giống nhân vật thủ tục nên không cần xoay thêm. Model TĨNH, không
+    // animation tay chân — logic setMode/update vẫn chạy trên các bộ phận
+    // thủ tục (đã ẩn), chỉ đổi visual; nhãn tên + hội thoại giữ nguyên.
+    // Nạp lỗi thì giữ nguyên thầy thủ tục.
+    loadB64GLB('village-head.glb').then((gltf) => {
+      const elder = gltf.scene;
+      elder.scale.setScalar(0.03);
+      elder.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      group.add(elder);
+      body.visible = false;
+      leftLeg.visible = false;
+      rightLeg.visible = false;
+    }).catch(() => { /* giữ thầy thủ tục */ });
   }
 
   // --- 2. Cô Bán Bánh — áo xanh lá, khăn hồng, tạp dề, khay bánh ---

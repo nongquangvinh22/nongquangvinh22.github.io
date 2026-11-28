@@ -48,13 +48,17 @@ https://nongquangvinh22.github.io/han-lam-ky/
 
 ## Giới hạn hiện tại
 
-Đây vẫn là bản vertical slice. Tiến trình lưu cục bộ trong trình duyệt, chưa có đăng nhập trực tuyến / đồng bộ nhiều thiết bị. Nội dung bài học mới là phần mở đầu, chưa phải khóa HSK hoàn chỉnh. Một phần mô hình 3D đã dùng asset GLB có giấy phép (tháp, đình, cây, tre, đèn lồng, sạp chợ, đồ gỗ — xem `ASSETS.md`); nhà dân, nhân vật và phần lớn nội thất vẫn dựng bằng hình học thủ tục + texture vẽ bằng canvas trong code, vì chưa tìm được nhà kiểu Trung Hoa và nhân vật cổ trang có rig trong các kho CC0/CC-BY tải trực tiếp được.
+Đây vẫn là bản vertical slice. Tiến trình lưu cục bộ trong trình duyệt, chưa có đăng nhập trực tuyến / đồng bộ nhiều thiết bị. Nội dung bài học mới là phần mở đầu, chưa phải khóa HSK hoàn chỉnh. Một phần mô hình 3D đã dùng asset GLB có giấy phép (tháp, đình, cây, tre, đèn lồng, sạp chợ, đồ gỗ, quán trà, sư tử đá, cây mận — xem `ASSETS.md`); Thầy Đồ Lâm đã dùng model thật (Village head, Hipuff). Nhà dân, người chơi, các NPC khác và phần lớn nội thất vẫn dựng bằng hình học thủ tục + texture vẽ bằng canvas trong code, vì chưa tìm được nhà dân kiểu Trung Hoa và nhân vật cổ trang có rig trong các kho CC0/CC-BY tải trực tiếp được.
 
 ## Ghi công asset 3D (CC-BY — bắt buộc khi phát hành công khai)
 
 - "Pagoda", "Bamboo", "Bonsai" — Poly by Google, CC-BY 3.0 (qua Poly Pizza).
 - "red lantern" — Sophie Kim, CC-BY 3.0 (qua Poly Pizza).
 - Fox: model © PixelMannen (CC0); rigging & animation © tomkranis (CC-BY 4.0); chuyển đổi glTF © AsoboStudio và scurest (CC-BY 4.0) — Khronos glTF-Sample-Assets.
+- "Village head" (Thầy Đồ Lâm) — Hipuff, CC-BY 4.0 (qua Sketchfab).
+- "Siheyuan" — kenjin, CC-BY (qua Sketchfab; bản trong game tô màu lại, hiện chưa đặt — xem `ASSETS.md` mục 6).
+- "Kiosk", "Kiosk2" — YanaBelaya, CC-BY (qua Sketchfab).
+- "Low Poly Chinese Town" free sample (quán trà, sư tử đá, cột đèn lồng, vại gạo, cây mận) — EH98, royalty-free dùng thương mại được (không bán lại dạng asset pack).
 - Các asset còn lại dùng CC0 (Quaternius, Kenney, Kay Lousberg). Chi tiết đầy đủ: `ASSETS.md`, `ASSETS_FOUND.md`.
 
 © Nông Quang Vinh

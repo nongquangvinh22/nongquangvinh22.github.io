@@ -1139,7 +1139,12 @@ export function createEnvironment(scene) {
   // 7 nhà rải quanh làng — không trùng trường/chợ/giếng/ruộng/rừng trúc,
   // không chắn đường chính (đường Đông–Tây z≈0 và Bắc–Nam x≈-5).
   createHouse(-38, 18, 0.4, { sign: '福宅', signSub: 'Nhà họ Phúc', roofMat: tileMatBlue });
-  createHouse(-36, -8, -0.3, { sign: '茶館', signSub: 'Quán Trà', wallMat: wallYellowMat, roofMat: tileMatRed });
+  // Quán trà 茶館 ở (-36,-8): ĐỢT 28/11/2026 đã THAY bằng model thật
+  // shop-tea.glb (EH98, mẫu miễn phí — xem js/assets.js PLACEMENTS),
+  // đặt đúng vị trí + góc quay cũ (-0.3), collider 3.2 thay cho collider
+  // nhà thủ tục (r=3.41). Ông Trà vẫn đứng trước quán ở (-32.6,-3.6).
+  // Nhà thủ tục cũ đã gỡ — KHÔNG khôi phục lại nếu không gỡ GLB trước
+  // (hai nhà sẽ chồng lên nhau).
   createHouse(5, -28, 0.9, { sign: '書屋', signSub: 'Nhà Sách', roofMat: tileMatBlue });
   createHouse(10, 18, -0.6, { sign: '藥鋪', signSub: 'Hiệu Thuốc', wallMat: wallGreyMat, roofMat: tileMatRed });
   createHouse(38, 20, -1.2, { sign: '酒家', signSub: 'Tửu Quán', roofMat: tileMatBlue });

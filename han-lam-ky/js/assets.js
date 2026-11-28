@@ -3,8 +3,11 @@
 // Cách nạp (do connector GitHub không đẩy được file nhị phân):
 //  - Model lớn (Poly Pizza, Khronos Fox): nạp trực tiếp từ CDN gốc của
 //    tác giả (static.poly.pizza / raw.githubusercontent.com, CORS *).
-//  - Model nhỏ (Kenney): file .glb đã mã hóa base64 thành file text
-//    .b64 trong thư mục assets/; game tải về rồi giải mã và parse.
+//  - Model nhỏ (Kenney, Sketchfab, EH98): file .glb đã mã hóa base64
+//    thành file text .b64 trong thư mục assets/; game tải về rồi giải mã
+//    và parse. Đợt 28/11/2026 thêm 9 file .b64 (ông lão, 2 chòi, quán trà,
+//    sư tử đá, cột đèn, vại gạo, cây mận, + siheyuan tô màu — siheyuan
+//    CHƯA đặt vào game, xem ASSETS.md mục 6).
 //  - 5 model Kenney dùng chung texture Textures/colormap.png: texture
 //    này nhúng sẵn dạng data URI bên dưới, loader tự chuyển hướng.
 // Nguyên tắc: file nào lỗi/thiếu thì bỏ qua file đó, game vẫn chạy bằng
@@ -37,6 +40,17 @@ function b64ToArrayBuffer(b64) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes.buffer;
+}
+
+// Tải 1 file .b64 (text) trong thư mục assets/, giải mã rồi parse thành
+// glTF. Dùng chung cho PLACEMENTS bên dưới và cho model thầy đồ ở
+// characters.js. Trả về Promise<gltf>; lỗi thì reject để bên gọi tự fallback.
+export async function loadB64GLB(file) {
+  const loader = new GLTFLoader(assetManager);
+  const r = await fetch('./assets/' + file + '.b64');
+  if (!r.ok) throw new Error('missing ' + file + '.b64');
+  const b64 = await r.text();
+  return loader.parseAsync(b64ToArrayBuffer(b64), './assets/');
 }
 
 // pos: [x, y, z] (mặt đất y=0). scale đã tính theo gợi ý trong
@@ -102,6 +116,33 @@ const PLACEMENTS = [
   { file: 'table-wood.glb', pos: [8, 0, 28], rotY: 0.2, scale: 2.2, collider: 0.8 },
   { file: 'chair-wood.glb', pos: [7, 0, 28.8], rotY: 1.2, scale: 2 },
   { file: 'chair-wood.glb', pos: [9, 0, 27.2], rotY: -1.8, scale: 2 },
+  // --- Đợt 28/11/2026: model thật Sketchfab + mẫu miễn phí EH98 ---------
+  // Quán trà Phố Hoa (EH98, royalty-free): THAY nhà trà thủ tục ở
+  // (-36,-8) — nhà thủ tục đã gỡ khỏi environment.js; Ông Trà vẫn đứng
+  // trước quán ở (-32.6,-3.6). Mặt trước mở (+Z), quầy ở phía Nam.
+  { file: 'shop-tea.glb', pos: [-36, 0, -8], rotY: -0.3, scale: 1, collider: 3.2 },
+  // Chòi/sạp Phố Hoa (YanaBelaya, CC-BY): kiosk2 gốc y=-0.27 nên nâng 0.27.
+  { file: 'kiosk.glb', pos: [-28, 0, -4], rotY: 0.3, scale: 1, collider: 0.7 },
+  { file: 'kiosk2.glb', pos: [-24, 0.27, 4], rotY: -0.4, scale: 1, collider: 0.6 },
+  // Sư tử đá chầu cổng trường thi (EH98): 2 bên cổng (50,-44), mặt về
+  // phía làng (+Z) đón thí sinh đi tới.
+  { file: 'stone-lion.glb', pos: [48.6, 0, -42.8], rotY: 0, scale: 1, collider: 0.6 },
+  { file: 'stone-lion.glb', pos: [51.4, 0, -42.8], rotY: 0, scale: 1, collider: 0.6 },
+  // Cột đèn lồng EH98 dọc đường chính + góc sân trường (khác với cột đèn
+  // Kay Lousberg đã có ở (-8,2)/(14,2)).
+  { file: 'lantern-post.glb', pos: [-20, 0, 2], rotY: 0.2, scale: 1, collider: 0.3 },
+  { file: 'lantern-post.glb', pos: [28, 0, 4], rotY: -0.2, scale: 1, collider: 0.3 },
+  { file: 'lantern-post.glb', pos: [-23, 0, -14.5], rotY: 0.5, scale: 1, collider: 0.3 },
+  // Vại gạo cạnh sạp chợ (EH98)
+  { file: 'rice-jars.glb', pos: [-10, 0, 12], rotY: 0.4, scale: 1, collider: 0.7 },
+  // Cây mận quanh làng (EH98): 3 cây ở đất trống, tránh đường + nhà.
+  { file: 'plum-tree.glb', pos: [-18, 0, 26], rotY: 0.7, scale: 1, collider: 0.9 },
+  { file: 'plum-tree.glb', pos: [34, 0, -16], rotY: 2.1, scale: 1, collider: 0.9 },
+  { file: 'plum-tree.glb', pos: [-44, 0, 6], rotY: 1.2, scale: 1, collider: 0.9 },
+  // LƯU Ý: siheyuan-painted.glb.b64 đã mã hóa sẵn nhưng KHÔNG đặt vào
+  // game — vỏ tứ hợp viện 9,91×11,26 m to hơn trường học (8×6 m), cánh
+  // Đông/Tây của nó đè lên hàng bàn học sinh + lối đi của thầy, tường Nam
+  // che biển '學堂' và chặn lối vào cửa. Xem ASSETS.md mục 6.
 ];
 
 // Cáo đi dạo quanh rừng trúc phía Tây (fox.glb, Khronos — rig CC-BY 4.0).
@@ -147,9 +188,7 @@ export async function loadVillageAssets(scene, hooks = {}) {
     } else {
       // Model nhỏ: tải file .b64 (text), giải mã rồi parse. path './assets/'
       // để texture ngoài (nếu có) vẫn phân giải đúng đường dẫn tương đối.
-      promise = fetch('./assets/' + file + '.b64')
-        .then((r) => { if (!r.ok) throw new Error('missing ' + file + '.b64'); return r.text(); })
-        .then((b64) => loader.parseAsync(b64ToArrayBuffer(b64), './assets/'));
+      promise = loadB64GLB(file);
     }
     cache.set(file, promise);
     return promise;
