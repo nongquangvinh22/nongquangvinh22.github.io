@@ -49,6 +49,29 @@ function formatExample(ex) {
   return String(ex);
 }
 
+// Tiến độ gọi món là object {ordered, total, complete} (dialogue.js) —
+// cộng chuỗi trực tiếp sẽ ra "[object Object]".
+function formatOrderProgress(p) {
+  if (p == null) return '';
+  if (typeof p === 'string') return p;
+  if (typeof p === 'object' && typeof p.ordered === 'number' && typeof p.total === 'number') {
+    return 'Đã gọi ' + p.ordered + '/' + p.total + ' món';
+  }
+  return '';
+}
+
+// Lựa chọn gọi món là object {hanzi, pinyin, meaning, whyWrong} —
+// nút bấm phải hiện câu tiếng Trung + nghĩa, không phải opt.text (không có).
+function formatOrderOption(opt) {
+  if (opt == null) return '';
+  if (typeof opt === 'string') return opt;
+  if (typeof opt === 'object') {
+    const head = (opt.hanzi || '') + (opt.pinyin ? ' (' + opt.pinyin + ')' : '');
+    return (head + (opt.meaning ? ' — ' + opt.meaning : '')).trim();
+  }
+  return String(opt);
+}
+
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -252,13 +275,13 @@ function openDialogue(npcId) {
     $('dialogue-pinyin').textContent = o.askPinyin || '';
     $('dialogue-meaning').textContent = o.askMeaning || '';
     $('dialogue-example').innerHTML = o.menuText ? escapeHtml(o.menuText) : '';
-    $('dialogue-question').textContent = 'Bạn muốn gọi món nào? (' + o.progress + ')';
+    $('dialogue-question').textContent = 'Bạn muốn gọi món nào? (' + formatOrderProgress(o.progress) + ')';
     listenText = o.askHanzi || dlg.greeting;
     optionsEl.classList.add('order-options');
     o.options.forEach((opt, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = opt.text;
+      btn.textContent = formatOrderOption(opt);
       btn.addEventListener('click', () => answerOrder(btn, i));
       optionsEl.appendChild(btn);
     });
