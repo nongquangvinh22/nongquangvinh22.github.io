@@ -860,7 +860,10 @@ function renderPomodoro(body) {
 }
 
 function startPomoTimer() {
-  stopPomodoroTimer();
+  // Chỉ dọn interval cũ, KHÔNG gọi stopPomodoroTimer() — hàm đó đặt
+  // running = false, khiến interval mới dừng ngay ở tick đầu tiên
+  // (đây là lỗi làm đồng hồ Pomodoro đứng yên ở 25:00, phát hiện 29/11).
+  if (pomoTimerId !== null) { window.clearInterval(pomoTimerId); pomoTimerId = null; }
   pomoTimerId = window.setInterval(() => {
     if (!pomoState || !pomoState.running) { stopPomodoroTimer(); return; }
     pomoState.remaining -= 1;
