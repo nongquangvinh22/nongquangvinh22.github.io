@@ -59,7 +59,11 @@ export function loadSave() {
     // field này thì mặc định {} (tương thích ngược, không mất tiến trình).
     inventory: {},
     // Lớp Luyện chữ (A3): tiến trình { [hanzi]: { attempts, best, last, done } }.
-    calligraphy: {}
+    calligraphy: {},
+    // Đợt nâng cấp 28/11: dấu son theo ngày, NPC nhớ món, bút danh.
+    stamps: {},
+    lastOrders: {},
+    penName: ''
   };
   try {
     if (typeof localStorage === 'undefined') return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -88,6 +92,12 @@ export function loadSave() {
         }
       }
     }
+    // Dấu son theo ngày (đợt nâng cấp 28/11): { [activityId]: 'YYYY-MM-DD' }.
+    const stamps = cleanStamps(parsed.stamps);
+    // NPC nhớ món đã gọi (đợt nâng cấp 28/11): { [shopId]: { itemId, hanzi, pinyin, date } }.
+    const lastOrders = cleanLastOrders(parsed.lastOrders);
+    // Bút danh ghép sẵn (đợt nâng cấp 28/11): chuỗi, hoặc '' nếu chưa ghép.
+    const penName = typeof parsed.penName === 'string' ? parsed.penName : '';
     // Luyện chữ: chỉ giữ { chữ: { attempts, best, last, done } } hợp lệ.
     const calligraphy = cleanCalligraphy(parsed.calligraphy);
     return {
@@ -114,7 +124,10 @@ export function loadSave() {
         ? parsed.wrongAttempts
         : {},
       inventory,
-      calligraphy
+      calligraphy,
+      stamps,
+      lastOrders,
+      penName
     };
   } catch (_err) {
     return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -146,12 +159,92 @@ export function saveGame(state) {
       reviewDue: state.reviewDue && typeof state.reviewDue === 'object' ? state.reviewDue : {},
       wrongAttempts: state.wrongAttempts && typeof state.wrongAttempts === 'object' ? state.wrongAttempts : {},
       inventory: cleanInventory(state.inventory),
-      calligraphy: cleanCalligraphy(state.calligraphy)
+      calligraphy: cleanCalligraphy(state.calligraphy),
+      stamps: cleanStamps(state.stamps),
+      lastOrders: cleanLastOrders(state.lastOrders),
+      penName: typeof state.penName === 'string' ? state.penName : ''
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (_err) {
     // Không có localStorage hoặc bị chặn: bỏ qua lặng lẽ, không làm vỡ game.
   }
+}
+
+// ---------------------------------------------------------------------------
+// Dấu son theo ngày + NPC nhớ món + bút danh (đợt nâng cấp 28/11).
+// Dấu son: mỗi hoạt động 1 dấu/ngày — awardStamp trả true nếu là dấu mới
+// trong ngày (để main.js hiện thông báo), false nếu hôm nay đã có dấu rồi.
+// ---------------------------------------------------------------------------
+
+export function todayKey(date) {
+  const d = date instanceof Date ? date : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+export function cleanStamps(stamps) {
+  const out = {};
+  if (stamps && typeof stamps === 'object' && !Array.isArray(stamps)) {
+    for (const key of Object.keys(stamps)) {
+      const v = stamps[key];
+      if (typeof key === 'string' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) out[key] = v;
+    }
+  }
+  return out;
+}
+
+export function awardStamp(state, activityId, date) {
+  if (!state || typeof state !== 'object' || typeof activityId !== 'string' || !activityId) return false;
+  if (!state.stamps || typeof state.stamps !== 'object' || Array.isArray(state.stamps)) state.stamps = {};
+  const today = todayKey(date);
+  if (state.stamps[activityId] === today) return false;
+  state.stamps[activityId] = today;
+  try { saveGame(state); } catch (_err) { /* bỏ qua */ }
+  return true;
+}
+
+// Số dấu son đã lấy hôm nay (để hiện trong Sổ học tập).
+export function stampsToday(state, date) {
+  if (!state || !state.stamps || typeof state.stamps !== 'object') return [];
+  const today = todayKey(date);
+  return Object.keys(state.stamps).filter((id) => state.stamps[id] === today);
+}
+
+export function cleanLastOrders(lastOrders) {
+  const out = {};
+  if (lastOrders && typeof lastOrders === 'object' && !Array.isArray(lastOrders)) {
+    for (const key of Object.keys(lastOrders)) {
+      const v = lastOrders[key];
+      if (typeof key !== 'string' || !v || typeof v !== 'object' || Array.isArray(v)) continue;
+      if (typeof v.itemId !== 'string' || typeof v.hanzi !== 'string') continue;
+      out[key] = {
+        itemId: v.itemId,
+        hanzi: v.hanzi,
+        pinyin: typeof v.pinyin === 'string' ? v.pinyin : '',
+        date: typeof v.date === 'string' ? v.date : ''
+      };
+    }
+  }
+  return out;
+}
+
+export function recordLastOrder(state, shopId, item) {
+  if (!state || typeof state !== 'object' || typeof shopId !== 'string' || !item) return;
+  if (!state.lastOrders || typeof state.lastOrders !== 'object' || Array.isArray(state.lastOrders)) state.lastOrders = {};
+  state.lastOrders[shopId] = {
+    itemId: item.id || '',
+    hanzi: item.hanzi || '',
+    pinyin: item.pinyin || '',
+    date: todayKey()
+  };
+}
+
+export function lastOrderOf(state, shopId) {
+  if (!state || !state.lastOrders || typeof state.lastOrders !== 'object') return null;
+  const v = state.lastOrders[shopId];
+  return v && typeof v === 'object' ? v : null;
 }
 
 // Kho đồ lưu xuống chỉ giữ { tên món: số lượng nguyên dương } hợp lệ.

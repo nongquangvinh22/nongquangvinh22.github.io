@@ -1,8 +1,8 @@
 // Hán Lâm Ký (汉林记) — tách từ ../han-lam-ky/js/gameplay.js (1875 dòng, 28/11/2026).
 // Giữ nguyên code (verbatim), chỉ chỉnh import/export. © Nông Quang Vinh
 // js/dialogue.js — hội thoại + gọi món + lịch học + Sổ học tập + HUD.
-import { QUESTS, LESSONS, VOCAB_HSK1, HSK_VERSION, HSK_LEVELS_3_0, ORDER_SHOPS, ORDER_SHOP_BY_NPC, ORDER_SHOP_BY_ID, ORDER_ITEM_BY_ID, ORDER_XP_FIRST, ORDER_XP_REPEAT, CLASS_SCHEDULE, CLASS_DURATION_MINUTES, NPCS, QUEST_BY_NPC, TONE_SYLLABLES } from './data.js';
-import { RANK_THRESHOLDS, getRank, saveGame, lessonIdsDone, isLessonDone, nextLesson, lastDoneLesson, getReviewWords, weakLessonFor } from './save.js';
+import { QUESTS, LESSONS, VOCAB_HSK1, HSK_VERSION, HSK_LEVELS_3_0, ORDER_SHOPS, ORDER_SHOP_BY_NPC, ORDER_SHOP_BY_ID, ORDER_ITEM_BY_ID, ORDER_XP_FIRST, ORDER_XP_REPEAT, ORDER_REACTIONS, STAMP_ACTIVITIES, STORIES, CLASS_SCHEDULE, CLASS_DURATION_MINUTES, NPCS, QUEST_BY_NPC, TONE_SYLLABLES } from './data.js';
+import { RANK_THRESHOLDS, getRank, saveGame, lessonIdsDone, isLessonDone, nextLesson, lastDoneLesson, getReviewWords, weakLessonFor, stampsToday, recordLastOrder, lastOrderOf } from './save.js';
 
 // ---------------------------------------------------------------------------
 // Tiện ích nội bộ
@@ -139,9 +139,15 @@ export function getOrderDialogue(npcId, state) {
   const item = nextOrderItem(shop, state);
   const { options, correctIndex } = buildOrderOptions(shop, item);
   const menuText = shop.items.map((it) => it.hanzi + ' (' + it.pinyin + ')').join(' · ');
+  // NPC nhớ món đã gọi (đợt nâng cấp 28/11): lần sau gặp lại, chủ quán
+  // nhắc món cũ trước khi hỏi món mới.
+  const last = lastOrderOf(state, shop.shopId);
+  const memoryLine = last && last.hanzi
+    ? 'Lần trước trò gọi ' + last.hanzi + (last.pinyin ? ' (' + last.pinyin + ')' : '') + ' — ta vẫn nhớ đấy! '
+    : '';
   const greeting = progress.complete
-    ? '“' + shop.askHanzi + '” — ' + shop.askMeaning + ' Quán ta có ' + menuText + '. Bạn đã thưởng thức hết thực đơn của quán rồi đấy — gọi lại món nào bạn thích nhất nhé, nói đúng ta mới đưa cho!'
-    : '“' + shop.askHanzi + '” — ' + shop.askMeaning + ' Quán ta có ' + menuText + '. Gọi món bằng tiếng Trung nhé — nói đúng ta mới đưa cho, nói sai ta sửa cho ngay!';
+    ? '“' + shop.askHanzi + '” — ' + shop.askMeaning + ' ' + memoryLine + 'Quán ta có ' + menuText + '. Bạn đã thưởng thức hết thực đơn của quán rồi đấy — gọi lại món nào bạn thích nhất nhé, nói đúng ta mới đưa cho!'
+    : '“' + shop.askHanzi + '” — ' + shop.askMeaning + ' ' + memoryLine + 'Quán ta có ' + menuText + '. Gọi món bằng tiếng Trung nhé — nói đúng ta mới đưa cho, nói sai ta sửa cho ngay!';
   return {
     npcName: npc ? npc.npcName : shop.npcName,
     greeting,
@@ -170,7 +176,21 @@ export function completeOrder(state, shopId, itemId) {
   state.xp = (typeof state.xp === 'number' && Number.isFinite(state.xp) ? Math.max(0, Math.floor(state.xp)) : 0) + xp;
   const progress = shopOrderProgress(shopId, state);
   try { saveGame(state); } catch (_err) { /* lưu lỗi: món/XP vẫn nằm trong state */ }
+  // NPC nhớ món này cho lần sau (đợt nâng cấp 28/11).
+  try { recordLastOrder(state, shopId, item); } catch (_err) { /* bỏ qua */ }
+  try { saveGame(state); } catch (_err) { /* bỏ qua */ }
   return { xp, firstTime, orderedCount: progress.ordered, total: progress.total, shopComplete: progress.complete, item };
+}
+
+// Câu phản ứng trong vai của chủ quán khi trò chọn sai (đợt nâng cấp 28/11):
+// NPC phản ứng trước, rồi mới hiện quy tắc sửa lỗi (opt.whyWrong).
+export function orderWrongReaction(shopId, kind) {
+  const shop = ORDER_REACTIONS[shopId] || null;
+  if (!shop) return '';
+  if (kind === 'grammar') return shop.grammar || '';
+  if (kind === 'offtopic') return shop.offtopic || '';
+  if (kind === 'rude') return shop.rude || '';
+  return '';
 }
 
 export function getDialogue(npcId, state, nowArg) {
@@ -517,6 +537,35 @@ export function renderStudyBook(state, now) {
     (calligDone > 0 ? ' Con đã đỗ ' + calligDone + '/16 chữ.' : ' Chưa đỗ chữ nào — mở lớp luyện chữ để bắt đầu với chữ 人 nhé!') + '</p>' +
     '<p><button type="button" id="btn-calligraphy">✍️ Mở lớp Luyện chữ</button></p>';
 
+  // Dấu son theo ngày (đợt nâng cấp 28/11): mỗi hoạt động 1 dấu/ngày.
+  const todayStamps = stampsToday(safe);
+  const stampsHtml =
+    '<h3>🔴 Dấu son hôm nay (' + todayStamps.length + '/' + STAMP_ACTIVITIES.length + ')</h3>' +
+    '<p>Mỗi bài luyện xong thầy đóng một dấu son — mỗi hoạt động một dấu một ngày. Ngày mai ghé lại lấy dấu mới nhé!</p>' +
+    '<p>' + STAMP_ACTIVITIES.map((a) => {
+      const got = todayStamps.includes(a.id);
+      return '<span class="stamp-chip' + (got ? ' stamp-chip--got' : '') + '">' +
+        (got ? '✅ ' : '· ') + escapeHtml(a.label) + '</span>';
+    }).join(' ') + '</p>';
+
+  // Bút danh ghép sẵn (đợt nâng cấp 28/11): tên công khai, không lộ tên thật.
+  const penName = typeof safe.penName === 'string' ? safe.penName : '';
+  const penNameHtml =
+    '<h3>✒️ Bút danh</h3>' +
+    '<p>' + (penName
+      ? 'Bút danh của con: <strong>' + escapeHtml(penName) + '</strong> — người lạ chỉ thấy bút danh này.'
+      : 'Con chưa có bút danh — bấm nút dưới để thầy ghép cho một cái tên hay.') + '</p>' +
+    '<p><button type="button" id="btn-penname">🎲 Ghép bút danh</button></p>';
+
+  // Truyện đọc theo cấp (đợt nâng cấp 28/11): đọc xong một truyện +20 XP, 1 dấu son.
+  const storyHtml =
+    '<h3>📚 Truyện đọc (' + escapeHtml(HSK_VERSION) + ' — cấp 1)</h3>' +
+    '<p>Đọc từng câu có tiếng, chạm từ xem nghĩa, cuối truyện trả lời câu hỏi hiểu nội dung. Đọc xong một truyện +20 XP và 1 dấu son.</p>' +
+    '<p>' + STORIES.map((s) =>
+      '<button type="button" class="story-btn" data-story="' + escapeHtml(s.id) + '">📖 ' +
+      escapeHtml(s.title) + ' — ' + escapeHtml(s.titleVi) + ' (' + s.sentences.length + ' câu)</button>'
+    ).join(' ') + '</p>';
+
   const items = QUESTS.map((quest) => {
     const done = completed.includes(quest.id);
     const status = done ? 'Hoàn thành' : 'Chưa làm';
@@ -633,6 +682,9 @@ export function renderStudyBook(state, now) {
     '<p>Nội dung HSK 1 đang theo đề cương ' + escapeHtml(HSK_VERSION) + ', chưa phải danh sách đầy đủ đã kiểm chứng chuyên môn.</p>' +
     '<p>HSK 6 là mục tiêu năng lực; danh hiệu Trạng nguyên là kết quả Điện thí trong game, hai hệ thống riêng biệt.</p>' +
     scheduleHtml +
+    stampsHtml +
+    penNameHtml +
+    storyHtml +
     calligraphyHtml +
     '<h3>Giáo trình vỡ lòng (tự chọn — gặp thầy đồ để làm bài kiểm tra từng bài)</h3>' +
     lessonItems +

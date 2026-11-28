@@ -21,7 +21,7 @@ export const PORTRAIT_FALLBACK = {
   student3: { char: '强', color: '#3a6b7a' }
 };
 
-export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'cong-truong', 'lop-hoc', 'truong-thi'];
+export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
 
 export const SCENES = {
   'pho-hoa': {
@@ -67,6 +67,7 @@ export const SCENES = {
     image: './assets/scenes/cong-truong.jpg',
     hotspots: [
       { id: 'enter', x: 0.50, y: 0.60, label: '🚪 Vào lớp học', kind: 'goto', scene: 'lop-hoc' },
+      { id: 'yard', x: 0.88, y: 0.78, label: '📖 Sân đọc sách', kind: 'goto', scene: 'san-doc-sach' },
       { id: 'back', x: 0.10, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
     ],
     // Biển gỗ trên cổng đang TRỐNG trong tranh — game ghi chữ 學堂 lên.
@@ -83,6 +84,8 @@ export const SCENES = {
       { id: 'student1', x: 0.20, y: 0.62, label: 'Học trò An', kind: 'npc', npc: 'student1' },
       { id: 'student2', x: 0.38, y: 0.70, label: 'Học trò Bình', kind: 'npc', npc: 'student2' },
       { id: 'student3', x: 0.55, y: 0.66, label: 'Học trò Cường', kind: 'npc', npc: 'student3' },
+      { id: 'lecture', x: 0.12, y: 0.30, label: '🎓 Nghe giảng', kind: 'lecture', npc: null },
+      { id: 'story', x: 0.95, y: 0.30, label: '📚 Đọc truyện', kind: 'story', npc: null },
       { id: 'exit', x: 0.04, y: 0.50, label: '🚪 Ra cổng trường', kind: 'goto', scene: 'cong-truong' }
     ],
     // Bảng đen trong tranh đang TRỐNG — game ghi chữ bài học lên.
@@ -98,7 +101,20 @@ export const SCENES = {
     hotspots: [
       { id: 'examiner', x: 0.50, y: 0.48, label: '👨‍⚖️ Quan chủ khảo', kind: 'npc', npc: 'examiner' },
       { id: 'exam-desk', x: 0.50, y: 0.80, label: '🪑 Ngồi vào bàn thi', kind: 'exam', npc: null },
+      { id: 'quickquiz', x: 0.85, y: 0.60, label: '📝 Đề ngắn đầu giờ', kind: 'quickquiz', npc: null },
       { id: 'exit', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  'san-doc-sach': {
+    id: 'san-doc-sach',
+    name: 'Sân đọc sách',
+    image: './assets/scenes/san-doc-sach.jpg',
+    // Sân đọc sách: cây cổ thụ ở giữa, chiếu ngồi + bàn thấp xếp hàng,
+    // tường đá, đèn lồng đỏ. Đợt nâng cấp 28/11 (Pomodoro + cổ văn).
+    hotspots: [
+      { id: 'pomodoro', x: 0.50, y: 0.62, label: '⏱️ Ngồi đọc sách', kind: 'pomodoro', npc: null },
+      { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Cổng trường', kind: 'goto', scene: 'cong-truong' }
     ],
     labels: []
   }

@@ -478,3 +478,248 @@ export const CLASS_SCHEDULE = [
 
 export const EXAM_TOTAL_QUESTIONS = 5;
 export const EXAM_PASS_MARK = 4;
+
+// ---------------------------------------------------------------------------
+// Đợt nâng cấp theo khảo sát Trường Thầy Đồ (28/11/2026) — CHỈ học cơ chế,
+// KHÔNG sao chép nội dung/bài giảng/truyện/hình ảnh của họ. Mọi câu chữ
+// dưới đây đều do game tự biên soạn. © Nông Quang Vinh
+// ---------------------------------------------------------------------------
+
+// Dấu son theo ngày: mỗi hoạt động xong được 1 dấu, mỗi hoạt động 1 dấu/ngày.
+export const STAMP_ACTIVITIES = [
+  { id: 'lesson', label: 'Bài vỡ lòng' },
+  { id: 'exam', label: 'Kỳ thi thăng cấp' },
+  { id: 'order', label: 'Gọi món Phố Hoa' },
+  { id: 'calligraphy', label: 'Luyện chữ' },
+  { id: 'story', label: 'Đọc truyện' },
+  { id: 'quiz', label: 'Đề ngắn đầu giờ' },
+  { id: 'lecture', label: 'Nghe giảng' }
+];
+
+// Xin chữ theo điều ước: mỗi điều ước gắn một chữ trong 16 chữ luyện viết.
+export const CALLIGRAPHY_WISHES = [
+  { wish: 'Học hành tiến bộ', char: '学' },
+  { wish: 'Bạn bè thân thiết', char: '你' },
+  { wish: 'Gia đình hòa thuận', char: '好' },
+  { wish: 'Trăng sáng soi đường', char: '月' },
+  { wish: 'Nước chảy mây trôi', char: '水' },
+  { wish: 'Cây cao bóng cả', char: '木' },
+  { wish: 'Mặt trời rực rỡ', char: '日' },
+  { wish: 'Văn hay chữ tốt', char: '文' },
+  { wish: 'Thầy giỏi trò ngoan', char: '师' },
+  { wish: 'Biết ơn cuộc đời', char: '谢' },
+  { wish: 'Tuổi già an nhàn', char: '老' },
+  { wish: 'Giữa lòng Trung Hoa', char: '中' },
+  { wish: 'Núi cao vững chãi', char: '山' },
+  { wish: 'Nhỏ mà có võ', char: '小' },
+  { wish: 'Lớn khôn từng ngày', char: '大' },
+  { wish: 'Người tốt gặp nhau', char: '人' }
+];
+
+// Danh hiệu + lời thầy đồ khi chấm viết (theo mốc điểm). Lời khen do game
+// tự viết, không lấy câu của trang tham khảo.
+export const TEACHER_TITLES = [
+  { min: 90, title: 'Trạng nguyên', lines: [
+    'Chữ này mà đem đi thi, thầy dám cá là đỗ đầu bảng.',
+    'Nét chữ vững như núi — thầy dạy bao năm mới thấy vài trò viết được thế này.'
+  ] },
+  { min: 80, title: 'Bảng nhãn', lines: [
+    'Chỉ kém Trạng nguyên một chút thôi — nét này thầy rất ưng.',
+    'Viết thế này là có phong thái người đọc sách rồi đấy.'
+  ] },
+  { min: 70, title: 'Thám hoa', lines: [
+    'Đỗ rồi! Còn hơi vụng tay, nhưng thứ tự và hướng đều đúng — cứ thế mà tiến.',
+    'Thầy chấm đỗ — lần sau viết chậm lại một chút thì lên Bảng nhãn ngay.'
+  ] },
+  { min: 50, title: 'Tú tài tập sự', lines: [
+    'Chưa đỗ, nhưng đã thấy hình chữ rồi — thiếu một chút cẩn thận nữa thôi.',
+    'Thầy thấy con đã thuộc thứ tự nét, chỉ cần nắn nót hơn.'
+  ] },
+  { min: 0, title: 'Học trò mới', lines: [
+    'Chưa đỗ, đừng nản — thầy ngày xưa cũng từng viết chữ 人 mà như chữ 大!',
+    'Viết lại lần nữa xem nào. Luyện chữ cũng như luyện võ, ngày nào cũng phải mài.'
+  ] }
+];
+
+// Sửa lỗi trong vai: NPC phản ứng bằng một câu trong vai trước khi hiện
+// quy tắc sửa lỗi (giọng của từng chủ quán, do game tự viết).
+export const ORDER_REACTIONS = {
+  tea: {
+    grammar: 'Ông Trà nhíu mày, ghé tai lại: "Ừm? Trò nói gì cơ, ông nghe chưa rõ..."',
+    offtopic: 'Ông Trà bật cười: "Đi học thì ra cổng trường, còn đây là quán trà của ông!"',
+    rude: 'Ông Trà vuốt râu, lắc đầu: "Trò này nói như ra lệnh — trà ngon cũng mất ngon."'
+  },
+  noodle: {
+    grammar: 'Anh Mì ngơ ngác, tay vẫn cầm vá: "Hả? Em nói lại xem nào, anh nghe chưa ra..."',
+    offtopic: 'Anh Mì cười xòa: "Đi học thì đi thẳng ra cổng, còn muốn ăn mì thì ngồi xuống đây!"',
+    rude: 'Anh Mì nhăn mặt: "Này, gọi món thì phải có đầu có đuôi chứ — nói như ra lệnh ai mà đưa?"'
+  },
+  fruit: {
+    grammar: 'Cô Bán Bánh nghiêng đầu: "Hả? Cháu nói gì cơ, cô nghe chưa rõ..."',
+    offtopic: 'Cô Bán Bánh cười: "Đi học thì ra cổng trường, còn đây là sạp hoa quả của cô!"',
+    rude: 'Cô Bán Bánh chống nạnh: "Cháu nói như ra lệnh thế, táo ngon cũng hóa dở đấy nhé!"'
+  }
+};
+
+// Giờ giảng một chữ: mỗi 15 phút đổi một chữ trong 16 chữ luyện viết.
+// Mỗi bài gồm nguồn gốc chữ, một câu trích cổ văn (phạm vi công cộng) và
+// một lời nhắc đời sống. Nội dung do game tự biên soạn.
+export const LECTURES = [
+  { hanzi: '人', pinyin: 'rén', meaning: 'người',
+    origin: 'Chữ 人 vẽ hình người đứng nghiêng: một nét phẩy là thân mình cúi về trước, một nét mác là chân bước đi. Bộ 亻 (nhân đứng) có mặt trong rất nhiều chữ chỉ người: 你, 他, 们.',
+    quote: { hanzi: '人之初，性本善。', pinyin: 'Rén zhī chū, xìng běn shàn.', vi: 'Con người lúc đầu, bản tính vốn thiện.', source: 'Tam Tự Kinh' },
+    tip: 'Mỗi lần gặp chữ có bộ 亻, con đoán ngay: chữ này nói về người.' },
+  { hanzi: '大', pinyin: 'dà', meaning: 'to, lớn',
+    origin: 'Người dang rộng hai tay là "to lớn". Chữ 大 gặp trong 大人 (người lớn), 大家 (mọi người), 大学 (đại học).',
+    quote: { hanzi: '大器晚成。', pinyin: 'Dà qì wǎn chéng.', vi: 'Vật lớn thành muộn; người giỏi cần thời gian.', source: 'Đạo Đức Kinh' },
+    tip: 'Học chữ cũng như cây lớn — không vội được, cứ mỗi ngày một chút.' },
+  { hanzi: '小', pinyin: 'xiǎo', meaning: 'nhỏ',
+    origin: 'Chữ 小 vẽ hình những hạt cát nhỏ rơi xuống — ba nét chấm là ba hạt nhỏ, nghĩa là "nhỏ".',
+    quote: { hanzi: '勿以善小而不为。', pinyin: 'Wù yǐ shàn xiǎo ér bù wéi.', vi: 'Đừng vì việc thiện nhỏ mà không làm.', source: 'Tam Quốc Chí' },
+    tip: 'Chữ nhỏ mà học chắc, còn hơn chữ lớn mà học ẩu.' },
+  { hanzi: '山', pinyin: 'shān', meaning: 'núi',
+    origin: 'Chữ 山 vẽ ba ngọn núi nhô lên — nét giữa cao nhất, hai bên thấp dần, đúng như dãy núi thật.',
+    quote: { hanzi: '仁者乐山。', pinyin: 'Rén zhě lè shān.', vi: 'Người nhân yêu núi.', source: 'Luận Ngữ' },
+    tip: 'Nhìn chữ 山 là thấy núi: nét giữa cao nhất, hai bên thấp dần.' },
+  { hanzi: '水', pinyin: 'shuǐ', meaning: 'nước',
+    origin: 'Chữ 水 vẽ dòng nước chảy với bọt tung: nét giữa là dòng chính, hai bên là bọt nước bắn lên.',
+    quote: { hanzi: '上善若水。', pinyin: 'Shàng shàn ruò shuǐ.', vi: 'Đức cao nhất như nước.', source: 'Đạo Đức Kinh' },
+    tip: 'Viết chữ 水 phải mềm tay như nước chảy, đừng gò.' },
+  { hanzi: '日', pinyin: 'rì', meaning: 'mặt trời; ngày',
+    origin: 'Chữ 日 vẽ mặt trời: vòng tròn với một chấm ở giữa, sau này viết vuông lại thành hình chữ nhật có gạch ngang.',
+    quote: { hanzi: '日出而作，日入而息。', pinyin: 'Rì chū ér zuò, rì rù ér xī.', vi: 'Mặt trời mọc thì làm việc, mặt trời lặn thì nghỉ ngơi.', source: 'Khúc ca dân gian xưa' },
+    tip: 'Chữ 日 có trong 明天 (ngày mai), 今日 (hôm nay) — ngày nào cũng gặp.' },
+  { hanzi: '月', pinyin: 'yuè', meaning: 'mặt trăng; tháng',
+    origin: 'Chữ 月 vẽ trăng khuyết: nét phẩy là vành trăng cong, hai nét ngang là ánh trăng còn đọng lại.',
+    quote: { hanzi: '举头望明月。', pinyin: 'Jǔ tóu wàng míng yuè.', vi: 'Ngẩng đầu ngắm trăng sáng.', source: 'Lý Bạch, Tĩnh dạ tứ' },
+    tip: 'Chữ 月 vừa là trăng, vừa là tháng: 一月 là tháng một.' },
+  { hanzi: '木', pinyin: 'mù', meaning: 'cây; gỗ',
+    origin: 'Chữ 木 vẽ một cái cây: nét ngang là cành, nét dọc là thân, hai nét dưới là rễ bám vào đất.',
+    quote: { hanzi: '十年树木，百年树人。', pinyin: 'Shí nián shù mù, bǎi nián shù rén.', vi: 'Mười năm trồng cây, trăm năm trồng người.', source: 'Câu cổ' },
+    tip: 'Hai chữ 木 thành 林 (rừng), ba chữ 木 thành 森 (rừng rậm).' },
+  { hanzi: '中', pinyin: 'zhōng', meaning: 'giữa; trung',
+    origin: 'Chữ 中 vẽ mũi tên xuyên qua vòng tròn ở giữa — trúng đích, ở giữa, không lệch. Nghĩa gốc là "trúng giữa".',
+    quote: { hanzi: '中庸之为德也。', pinyin: 'Zhōng yōng zhī wéi dé yě.', vi: 'Đức tính trung dung là cao quý.', source: 'Luận Ngữ' },
+    tip: '中国 là "nước ở giữa" — người xưa cho rằng đất nước mình ở trung tâm thiên hạ.' },
+  { hanzi: '文', pinyin: 'wén', meaning: 'văn; chữ',
+    origin: 'Chữ 文 vẽ người có hoa văn trên ngực: xưa kia "văn" là hình vẽ trên thân, sau thành "văn chương, chữ nghĩa".',
+    quote: { hanzi: '文以载道。', pinyin: 'Wén yǐ zài dào.', vi: 'Văn chương chở đạo lý.', source: 'Câu cổ' },
+    tip: 'Chữ 文 có trong 中文 (tiếng Trung), 文学 (văn học), 文化 (văn hóa).' },
+  { hanzi: '你', pinyin: 'nǐ', meaning: 'bạn',
+    origin: 'Chữ 你 gồm 亻 (người) + 尔 (ngươi, cách gọi người đối diện) — ghép lại thành "bạn".',
+    quote: { hanzi: '有朋自远方来，不亦乐乎？', pinyin: 'Yǒu péng zì yuǎn fāng lái, bù yì lè hū?', vi: 'Có bạn từ xa tới, chẳng vui sao?', source: 'Luận Ngữ' },
+    tip: '你 là chữ đầu tiên phải thuộc — chào ai cũng bắt đầu từ 你好.' },
+  { hanzi: '好', pinyin: 'hǎo', meaning: 'tốt; khỏe',
+    origin: 'Chữ 好 gồm 女 (người nữ) + 子 (đứa trẻ) — người mẹ ôm con trong lòng là điều tốt đẹp nhất.',
+    quote: { hanzi: '家和万事兴。', pinyin: 'Jiā hé wàn shì xīng.', vi: 'Nhà hòa thuận thì mọi việc đều hưng thịnh.', source: 'Câu cổ' },
+    tip: 'Nhớ chữ 好 bằng hình ảnh mẹ ôm con — vừa dễ nhớ vừa ấm lòng.' },
+  { hanzi: '学', pinyin: 'xué', meaning: 'học',
+    origin: 'Chữ giản thể 学 gồm ⺍ (mái nhà, tri thức) + 子 (đứa trẻ) — đứa trẻ ngồi dưới mái nhà mà học. Chữ phồn thể 學 còn có 臼 (cối xay — học là phải mài giũa).',
+    quote: { hanzi: '学而时习之，不亦说乎？', pinyin: 'Xué ér shí xí zhī, bù yì yuè hū?', vi: 'Học mà thường xuyên ôn tập, chẳng vui sao?', source: 'Luận Ngữ' },
+    tip: 'Học mà không ôn thì như rót nước vào rổ — thầy dặn rồi đấy.' },
+  { hanzi: '老', pinyin: 'lǎo', meaning: 'già; thầy (kính)',
+    origin: 'Chữ 老 vẽ người già chống gậy: nét trên là mái tóc bạc, nét dưới là cây gậy.',
+    quote: { hanzi: '老吾老，以及人之老。', pinyin: 'Lǎo wú lǎo, yǐ jí rén zhī lǎo.', vi: 'Kính người già của mình, rồi kính cả người già của người khác.', source: 'Mạnh Tử' },
+    tip: '老师 (lǎoshī) là "người già có học" — gọi thầy là 老师 là gọi bằng sự kính trọng.' },
+  { hanzi: '师', pinyin: 'shī', meaning: 'thầy',
+    origin: 'Chữ 师 xưa chỉ người chỉ huy đội quân, sau thành người thầy — vì thầy cũng là người dẫn dắt, chỉ đường cho trò.',
+    quote: { hanzi: '一日为师，终身为父。', pinyin: 'Yí rì wéi shī, zhōng shēn wéi fù.', vi: 'Một ngày làm thầy, cả đời làm cha.', source: 'Câu cổ' },
+    tip: 'Gặp thầy thì chào 老师好 — một câu mà thầy vui cả buổi.' },
+  { hanzi: '谢', pinyin: 'xiè', meaning: 'cảm ơn',
+    origin: 'Chữ 谢 gồm 言 (lời nói) + 射 (bắn tên) — lời nói đi thẳng như tên bắn. Nghĩa gốc là "từ chối", sau thành "cảm tạ".',
+    quote: { hanzi: '投我以桃，报之以李。', pinyin: 'Tóu wǒ yǐ táo, bào zhī yǐ lǐ.', vi: 'Người tặng ta quả đào, ta đáp lại quả mận.', source: 'Kinh Thi' },
+    tip: 'Nói 谢谢 không chỉ là phép lịch sự — đó là cách nhớ ơn người giúp mình.' }
+];
+
+// Truyện đọc theo cấp (HSK 1) — truyện do game tự viết, dùng từ vựng
+// trong game + vài từ mới có chú thích trong danh sách từ của truyện.
+// Mỗi câu có Pinyin + nghĩa tiếng Việt; cuối truyện có câu hỏi hiểu nội
+// dung, đáp đúng hiện ngay kèm câu gốc trong truyện làm bằng chứng.
+export const STORIES = [
+  {
+    id: 'family',
+    title: '我的家',
+    titleVi: 'Gia đình tôi',
+    level: 'HSK 1',
+    sentences: [
+      { hanzi: '我家有五个人。', pinyin: 'Wǒ jiā yǒu wǔ gè rén.', vi: 'Nhà tôi có năm người.',
+        words: [{ w: '我', p: 'wǒ', m: 'tôi' }, { w: '家', p: 'jiā', m: 'nhà' }, { w: '有', p: 'yǒu', m: 'có' }, { w: '五', p: 'wǔ', m: 'năm' }, { w: '人', p: 'rén', m: 'người' }] },
+      { hanzi: '爸爸是老师，妈妈是医生。', pinyin: 'Bàba shì lǎoshī, māma shì yīshēng.', vi: 'Bố là thầy giáo, mẹ là bác sĩ.',
+        words: [{ w: '爸爸', p: 'bàba', m: 'bố' }, { w: '妈妈', p: 'māma', m: 'mẹ' }, { w: '老师', p: 'lǎoshī', m: 'thầy giáo' }, { w: '医生', p: 'yīshēng', m: 'bác sĩ' }] },
+      { hanzi: '哥哥是学生，妹妹很小。', pinyin: 'Gēge shì xuésheng, mèimei hěn xiǎo.', vi: 'Anh trai là học sinh, em gái còn nhỏ.',
+        words: [{ w: '哥哥', p: 'gēge', m: 'anh trai' }, { w: '学生', p: 'xuésheng', m: 'học sinh' }, { w: '妹妹', p: 'mèimei', m: 'em gái' }, { w: '很', p: 'hěn', m: 'rất' }, { w: '小', p: 'xiǎo', m: 'nhỏ' }] },
+      { hanzi: '我也是学生，我学中文。', pinyin: 'Wǒ yě shì xuésheng, wǒ xué Zhōngwén.', vi: 'Tôi cũng là học sinh, tôi học tiếng Trung.',
+        words: [{ w: '也', p: 'yě', m: 'cũng' }, { w: '学', p: 'xué', m: 'học' }, { w: '中文', p: 'Zhōngwén', m: 'tiếng Trung' }] },
+      { hanzi: '每天早上，我去学校。', pinyin: 'Měitiān zǎoshang, wǒ qù xuéxiào.', vi: 'Mỗi buổi sáng, tôi đi đến trường.',
+        words: [{ w: '每天', p: 'měitiān', m: 'mỗi ngày' }, { w: '早上', p: 'zǎoshang', m: 'buổi sáng' }, { w: '去', p: 'qù', m: 'đi' }, { w: '学校', p: 'xuéxiào', m: 'trường học' }] },
+      { hanzi: '学校很大，有很多学生。', pinyin: 'Xuéxiào hěn dà, yǒu hěn duō xuésheng.', vi: 'Trường rất lớn, có rất nhiều học sinh.',
+        words: [{ w: '大', p: 'dà', m: 'to, lớn' }, { w: '多', p: 'duō', m: 'nhiều' }] },
+      { hanzi: '中午，我在家吃饭。', pinyin: 'Zhōngwǔ, wǒ zài jiā chī fàn.', vi: 'Buổi trưa, tôi ăn cơm ở nhà.',
+        words: [{ w: '中午', p: 'zhōngwǔ', m: 'buổi trưa' }, { w: '在', p: 'zài', m: 'ở, tại' }, { w: '吃', p: 'chī', m: 'ăn' }, { w: '饭', p: 'fàn', m: 'cơm' }] },
+      { hanzi: '我爱我的家。', pinyin: 'Wǒ ài wǒ de jiā.', vi: 'Tôi yêu gia đình tôi.',
+        words: [{ w: '爱', p: 'ài', m: 'yêu' }, { w: '的', p: 'de', m: 'của' }] }
+    ],
+    questions: [
+      { question: 'Nhà tôi có mấy người?', options: ['Năm người', 'Bốn người', 'Ba người'], correctIndex: 0, evidence: '我家有五个人。' },
+      { question: 'Bố làm nghề gì?', options: ['Thầy giáo', 'Bác sĩ', 'Học sinh'], correctIndex: 0, evidence: '爸爸是老师，妈妈是医生。' },
+      { question: 'Buổi trưa, tôi ăn cơm ở đâu?', options: ['Ở nhà', 'Ở trường', 'Ở quán ăn'], correctIndex: 0, evidence: '中午，我在家吃饭。' }
+    ]
+  },
+  {
+    id: 'school',
+    title: '去学校',
+    titleVi: 'Đi đến trường',
+    level: 'HSK 1',
+    sentences: [
+      { hanzi: '今天是星期一。', pinyin: 'Jīntiān shì xīngqīyī.', vi: 'Hôm nay là thứ Hai.',
+        words: [{ w: '今天', p: 'jīntiān', m: 'hôm nay' }, { w: '星期一', p: 'xīngqīyī', m: 'thứ Hai' }] },
+      { hanzi: '早上七点，我去学校。', pinyin: 'Zǎoshang qī diǎn, wǒ qù xuéxiào.', vi: 'Bảy giờ sáng, tôi đi đến trường.',
+        words: [{ w: '七', p: 'qī', m: 'bảy' }, { w: '点', p: 'diǎn', m: 'giờ' }] },
+      { hanzi: '学校不远，我走路去。', pinyin: 'Xuéxiào bù yuǎn, wǒ zǒu lù qù.', vi: 'Trường không xa, tôi đi bộ đến.',
+        words: [{ w: '远', p: 'yuǎn', m: 'xa' }, { w: '不', p: 'bù', m: 'không' }, { w: '走路', p: 'zǒu lù', m: 'đi bộ' }] },
+      { hanzi: '在学校，我学中文和数学。', pinyin: 'Zài xuéxiào, wǒ xué Zhōngwén hé shùxué.', vi: 'Ở trường, tôi học tiếng Trung và toán.',
+        words: [{ w: '和', p: 'hé', m: 'và' }, { w: '数学', p: 'shùxué', m: 'toán học' }] },
+      { hanzi: '我的老师很好，他的名字叫王老师。', pinyin: 'Wǒ de lǎoshī hěn hǎo, tā de míngzi jiào Wáng lǎoshī.', vi: 'Thầy của tôi rất tốt, thầy tên là thầy Vương.',
+        words: [{ w: '好', p: 'hǎo', m: 'tốt' }, { w: '名字', p: 'míngzi', m: 'tên' }, { w: '叫', p: 'jiào', m: 'gọi là' }] },
+      { hanzi: '中午，我和朋友一起吃饭。', pinyin: 'Zhōngwǔ, wǒ hé péngyou yìqǐ chī fàn.', vi: 'Buổi trưa, tôi cùng bạn bè ăn cơm.',
+        words: [{ w: '朋友', p: 'péngyou', m: 'bạn bè' }, { w: '一起', p: 'yìqǐ', m: 'cùng nhau' }] },
+      { hanzi: '下午，我在图书馆看书。', pinyin: 'Xiàwǔ, wǒ zài túshūguǎn kàn shū.', vi: 'Buổi chiều, tôi đọc sách ở thư viện.',
+        words: [{ w: '下午', p: 'xiàwǔ', m: 'buổi chiều' }, { w: '图书馆', p: 'túshūguǎn', m: 'thư viện' }, { w: '看', p: 'kàn', m: 'đọc, xem' }, { w: '书', p: 'shū', m: 'sách' }] },
+      { hanzi: '我喜欢学校，也喜欢我的老师。', pinyin: 'Wǒ xǐhuan xuéxiào, yě xǐhuan wǒ de lǎoshī.', vi: 'Tôi thích trường học, cũng thích thầy của tôi.',
+        words: [{ w: '喜欢', p: 'xǐhuan', m: 'thích' }] }
+    ],
+    questions: [
+      { question: 'Tôi mấy giờ đi đến trường?', options: ['Bảy giờ', 'Tám giờ', 'Chín giờ'], correctIndex: 0, evidence: '早上七点，我去学校。' },
+      { question: 'Tôi đi đến trường bằng cách nào?', options: ['Đi bộ', 'Đi xe', 'Đạp xe'], correctIndex: 0, evidence: '学校不远，我走路去。' },
+      { question: 'Buổi chiều, tôi ở đâu?', options: ['Ở thư viện', 'Ở nhà', 'Ở cổng trường'], correctIndex: 0, evidence: '下午，我在图书馆看书。' }
+    ]
+  }
+];
+
+// Đoạn cổ văn đọc ở Sân đọc sách (phạm vi công cộng, có nguồn rõ ràng).
+export const CLASSICAL_PASSAGES = [
+  { hanzi: '人之初，性本善。性相近，习相远。', pinyin: 'Rén zhī chū, xìng běn shàn. Xìng xiāng jìn, xí xiāng yuǎn.',
+    vi: 'Con người lúc đầu, bản tính vốn thiện. Tính tình gần nhau, thói quen làm xa nhau.',
+    source: 'Tam Tự Kinh', writeChar: '人' },
+  { hanzi: '学而时习之，不亦说乎？', pinyin: 'Xué ér shí xí zhī, bù yì yuè hū?',
+    vi: 'Học mà thường xuyên ôn tập, chẳng vui sao?',
+    source: 'Luận Ngữ', writeChar: '学' },
+  { hanzi: '上善若水。水善利万物而不争。', pinyin: 'Shàng shàn ruò shuǐ. Shuǐ shàn lì wàn wù ér bù zhēng.',
+    vi: 'Đức cao nhất như nước. Nước khéo làm lợi cho vạn vật mà không tranh giành.',
+    source: 'Đạo Đức Kinh', writeChar: '水' },
+  { hanzi: '子不学，非所宜。幼不学，老何为？', pinyin: 'Zǐ bù xué, fēi suǒ yí. Yòu bù xué, lǎo hé wéi?',
+    vi: 'Con không học, chẳng nên người. Nhỏ không học, già làm được gì?',
+    source: 'Tam Tự Kinh', writeChar: '学' }
+];
+
+// Bút danh ghép sẵn (chỉ hiện bút danh, không lộ tên thật) — kho từ do
+// game tự chọn, theo kiểu đặt tên của trường xưa.
+export const PEN_NAME_FIRST = [
+  'Nghiên', 'Mặc', 'Văn', 'Thư', 'Thi', 'Họa', 'Kiếm', 'Cầm', 'Trà', 'Trúc',
+  'Mai', 'Lan', 'Cúc', 'Tùng', 'Sen', 'Trăng', 'Gió', 'Mây', 'Suối', 'Núi',
+  'Nắng', 'Mưa', 'Sương', 'Sao', 'Lá', 'Thỏ', 'Bút', 'Mực', 'Giấy', 'Sách', 'Đèn'
+];
+export const PEN_NAME_SECOND = [
+  'Ấm', 'Nhỏ', 'Xanh', 'Thơm', 'Ngoan', 'Chăm', 'Sáng', 'Vui', 'Hiền', 'Giỏi',
+  'Nhanh', 'Khéo', 'Đẹp', 'Lặng', 'Trong', 'Ngời', 'Say', 'Mộng'
+];

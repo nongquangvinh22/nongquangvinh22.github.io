@@ -124,8 +124,109 @@ export function buildExam(state, targetRank) {
   return exam;
 }
 
-export function gradeExam(state, answers, exam) {
+// ---------------------------------------------------------------------------
+// Đề ngắn đầu giờ (đợt nâng cấp 28/11) — KHÔNG thăng cấp, chỉ luyện + dấu son.
+//  - Cửa mở 15 phút đầu mỗi giờ (theo giờ thật): quickQuizWindow(now).
+//  - Đề 5 câu từ VOCAB_HSK1, 3 dạng: nghĩa / Pinyin / chữ Hán.
+//  - Chấm: đúng >= 4 câu +10 XP, còn lại +2 XP mỗi câu đúng.
+// ---------------------------------------------------------------------------
+export function quickQuizWindow(now) {
+  const at = now instanceof Date ? now : new Date(now);
+  const minutes = at.getMinutes();
+  const open = minutes < 15;
+  const nextHour = new Date(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours() + 1, 0, 0, 0);
+  return {
+    open,
+    minutesLeft: open ? 15 - minutes : 0,
+    minutesUntil: open ? 0 : Math.ceil((nextHour - at) / 60000),
+    nextHour
+  };
+}
+
+// Câu hỏi: từ nào đọc là 'nǐ'? — 4 lựa chọn chữ Hán.
+export function vocabPinyinQuestion(word) {
+  const distractors = shuffleArray(VOCAB_HSK1.filter((v) => v.hanzi !== word.hanzi))
+    .slice(0, 3)
+    .map((v) => v.hanzi);
+  const options = shuffleArray([word.hanzi, ...distractors]);
+  return {
+    question: 'Từ nào đọc là “' + word.pinyin + '”?',
+    options,
+    correctIndex: options.indexOf(word.hanzi),
+    explain: '“' + word.pinyin + '” là chữ ' + word.hanzi + ', nghĩa là “' + word.meaning + '”. Ví dụ: ' + word.exampleHanzi + ' (' + word.examplePinyin + ') — ' + word.exampleMeaning,
+    source: 'Từ vựng HSK 1 (' + HSK_VERSION + ')',
+    sourceHanzi: word.hanzi
+  };
+}
+
+// Câu hỏi: "bạn" viết thế nào? — 4 lựa chọn chữ Hán.
+export function vocabHanziQuestion(word) {
+  const distractors = shuffleArray(VOCAB_HSK1.filter((v) => v.hanzi !== word.hanzi))
+    .slice(0, 3)
+    .map((v) => v.hanzi);
+  const options = shuffleArray([word.hanzi, ...distractors]);
+  return {
+    question: '“' + word.meaning + '” trong tiếng Trung viết thế nào?',
+    options,
+    correctIndex: options.indexOf(word.hanzi),
+    explain: '“' + word.meaning + '” viết là ' + word.hanzi + ' (' + word.pinyin + '). Ví dụ: ' + word.exampleHanzi + ' (' + word.examplePinyin + ') — ' + word.exampleMeaning,
+    source: 'Từ vựng HSK 1 (' + HSK_VERSION + ')',
+    sourceHanzi: word.hanzi
+  };
+}
+
+export function buildQuickQuiz(state) {
+  void state;
+  const words = shuffleArray(VOCAB_HSK1).slice(0, EXAM_TOTAL_QUESTIONS);
+  const makers = [vocabMeaningQuestion, vocabPinyinQuestion, vocabHanziQuestion];
+  const questions = words.map((word, i) => makers[i % makers.length](word));
+  return { questions, total: questions.length, passMark: EXAM_PASS_MARK };
+}
+
+export function gradeQuickQuiz(state, answers, quiz) {
   const safe = state && typeof state === 'object' ? state : {};
+  const usedQuiz = quiz && Array.isArray(quiz.questions) ? quiz : buildQuickQuiz(safe);
+  const chosen = Array.isArray(answers) ? answers : [];
+  let score = 0;
+  const results = usedQuiz.questions.map((q, i) => {
+    const chosenIndex = typeof chosen[i] === 'number' ? chosen[i] : -1;
+    const correct = chosenIndex === q.correctIndex;
+    if (correct) score += 1;
+    if (q.sourceHanzi) {
+      try { recordWordResult(safe, q.sourceHanzi, correct); } catch (_err) { /* bỏ qua */ }
+    }
+    return {
+      question: q.question,
+      options: q.options,
+      chosenIndex,
+      chosen: chosenIndex >= 0 && chosenIndex < q.options.length ? q.options[chosenIndex] : null,
+      correctIndex: q.correctIndex,
+      correctAnswer: q.options[q.correctIndex],
+      correct,
+      explain: q.explain || '',
+      source: q.source || ''
+    };
+  });
+  // KHÔNG thăng cấp, KHÔNG ghi examResults: đề ngắn chỉ để luyện + dấu son.
+  const xp = score >= usedQuiz.passMark ? 10 : score * 2;
+  if (xp > 0) {
+    safe.xp = (typeof safe.xp === 'number' && Number.isFinite(safe.xp) ? Math.max(0, Math.floor(safe.xp)) : 0) + xp;
+  }
+  try { saveGame(safe); } catch (_err) { /* bỏ qua */ }
+  try { updateHUD(safe); } catch (_err) { /* bỏ qua */ }
+  try { showToast('Đề ngắn đầu giờ: đúng ' + score + '/' + usedQuiz.questions.length + ' câu ( +' + xp + ' XP).'); } catch (_err) { /* bỏ qua */ }
+  return {
+    score,
+    total: usedQuiz.questions.length,
+    passMark: usedQuiz.passMark,
+    xp,
+    results,
+    reviewWords: getReviewWords(safe),
+    reviewLessons: results.filter((r) => !r.correct).map((r) => r.source).filter((v, i, a) => a.indexOf(v) === i)
+  };
+}
+
+export function gradeExam(state, answers, exam) {  const safe = state && typeof state === 'object' ? state : {};
   const usedExam = exam && Array.isArray(exam.questions)
     ? exam
     : (currentExam && Array.isArray(currentExam.questions) ? currentExam : buildExam(safe));

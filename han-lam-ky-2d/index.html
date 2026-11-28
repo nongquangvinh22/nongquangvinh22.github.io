@@ -27,6 +27,7 @@
   <button type="button" data-scene="cong-truong">🚪 Cổng trường</button>
   <button type="button" data-scene="lop-hoc">📖 Lớp học</button>
   <button type="button" data-scene="truong-thi">🏛️ Trường thi</button>
+  <button type="button" data-scene="san-doc-sach">🌳 Sân đọc sách</button>
 </div>
 
 <!-- HUD -->
@@ -52,6 +53,7 @@
 <div id="help-panel" class="panel hidden">
   <b>Cách chơi:</b> Bấm vào các điểm sáng trong tranh để đi tới nơi khác hoặc trò chuyện với người trong làng. Thanh địa điểm dưới cùng chuyển cảnh nhanh. Gặp thầy đồ để học bài vỡ lòng, vào trường thi để thi thăng cấp.
   <br><b>Thi cử:</b> Mỗi kỳ thi 5 câu, trả lời đúng ít nhất 4 câu mới đỗ và thăng cấp — XP nhiều cũng không tự lên cấp.
+  <br><b>Mới:</b> 🎓 Giờ giảng một chữ mỗi 15 phút (trong lớp học) · 📝 Đề ngắn đầu giờ 15 phút đầu mỗi giờ (ở trường thi) · 📚 Truyện đọc theo cấp (trong lớp học và Sổ học tập) · ⏱️ Sân đọc sách Pomodoro 25 phút (sau cổng trường) · 🔴 Dấu son: mỗi hoạt động một dấu một ngày trong Sổ học tập.
   <br><b>Phím tắt:</b> Esc đóng bảng.
   <br><small>Bản 2D vẽ tay: tranh nền minh họa cho game. © Nông Quang Vinh</small>
 </div>
@@ -120,6 +122,11 @@
   <div id="exam-body"></div>
 </div>
 
+<!-- Panel tính năng mới: Giờ giảng, Đề ngắn, Truyện đọc, Sân đọc sách (js/main.js vẽ) -->
+<div id="feature-panel" class="panel hidden">
+  <div id="feature-body"></div>
+</div>
+
 <div id="toast"></div>
 
 <!-- Gợi ý xoay ngang: chỉ hiện khi màn hình dọc trên thiết bị cảm ứng -->
@@ -149,6 +156,6 @@
 
 <div id="copyright">© Nông Quang Vinh</div>
 
-<script type="module" src="./js/main.js?v=3fbab98"></script>
+<script type="module" src="./js/main.js?v=20261129a"></script>
 </body>
 </html>

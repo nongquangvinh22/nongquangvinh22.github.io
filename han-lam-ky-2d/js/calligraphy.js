@@ -24,6 +24,8 @@
 //    Các chữ phức tạp (谢, 师) có hình mẫu đơn giản hóa — xem báo cáo.
 // ---------------------------------------------------------------------------
 
+import { TEACHER_TITLES, CALLIGRAPHY_WISHES } from './data.js';
+
 export const CALLIGRAPHY_CHARS = [
   {
     hanzi: '人', pinyin: 'rén', meaning: 'người', strokes: [
@@ -456,6 +458,11 @@ const CSS = `
 .clg-comment{margin:6px 0 0;line-height:1.55}
 .clg-xp{font-weight:700;color:#2e6b34}
 .clg-foot{font-size:12px;color:#7a5a34;margin-top:10px}
+.clg-wishes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.clg-wish{border:2px solid #c9a86a;background:#fff8e7;color:#3a2415;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer}
+.clg-wish:hover{background:#f1e2c0}
+.clg-wish.active{background:#8b2e1f;border-color:#8b2e1f;color:#f6ecd7;font-weight:700}
+.clg-title-line{font-size:15px;margin:4px 0}
 @media (max-width:640px){.clg-hanzi{font-size:24px}.clg-head h2{font-size:17px}.clg-card{padding:10px}}
 `;
 
@@ -516,6 +523,7 @@ export function openCalligraphy(state, opts = {}) {
       <div class="clg-body">
         <div class="clg-list" role="listbox" aria-label="Danh sách chữ"></div>
         <div class="clg-main">
+          <div class="clg-wishes" aria-label="Xin chữ theo điều ước"></div>
           <div class="clg-title"></div>
           <p class="clg-hint"></p>
           <div class="clg-canvas-wrap"><canvas width="360" height="360" aria-label="Bảng viết chữ"></canvas></div>
@@ -534,6 +542,7 @@ export function openCalligraphy(state, opts = {}) {
   document.body.appendChild(panel);
 
   const listEl = panel.querySelector('.clg-list');
+  const wishesEl = panel.querySelector('.clg-wishes');
   const titleEl = panel.querySelector('.clg-title');
   const hintEl = panel.querySelector('.clg-hint');
   const progressEl = panel.querySelector('.clg-progress');
@@ -547,7 +556,8 @@ export function openCalligraphy(state, opts = {}) {
   canvas.height = 360 * dpr;
   ctx.scale(dpr, dpr);
 
-  let current = CALLIGRAPHY_CHARS[0]; // Chữ đang luyện.
+  // Chữ mở đầu: opts.initialChar (mở từ Giờ giảng / Sân đọc sách) hoặc chữ đầu tiên.
+  let current = CALLIGRAPHY_CHARS.find((c) => c.hanzi === opts.initialChar) || CALLIGRAPHY_CHARS[0];
   let userStrokes = [];                // Các nét đã viết xong (tọa độ 0–100).
   let currentStroke = null;            // Nét đang viết dở (điểm thô, tọa độ canvas px).
   let animating = false;               // Đang chạy animation "Xem mẫu".
@@ -632,6 +642,23 @@ export function openCalligraphy(state, opts = {}) {
     if (currentStroke) drawUserStroke(currentStroke);
   }
 
+  // --- Xin chữ theo điều ước (đợt nâng cấp 28/11) ---------------------------
+  // Mỗi điều ước gắn một chữ trong 16 chữ: bấm điều ước là chọn chữ đó.
+  function renderWishes() {
+    if (!wishesEl) return;
+    wishesEl.innerHTML = '';
+    CALLIGRAPHY_WISHES.forEach((w) => {
+      const c = CALLIGRAPHY_CHARS.find((x) => x.hanzi === w.char);
+      if (!c) return;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'clg-wish' + (c === current ? ' active' : '');
+      chip.textContent = '🍀 ' + w.wish + ' — ' + c.hanzi;
+      chip.addEventListener('click', () => selectChar(c));
+      wishesEl.appendChild(chip);
+    });
+  }
+
   // --- Danh sách chữ ------------------------------------------------------
   function renderList() {
     listEl.innerHTML = '';
@@ -669,6 +696,7 @@ export function openCalligraphy(state, opts = {}) {
     resultEl.hidden = true;
     resultEl.innerHTML = '';
     renderList();
+    renderWishes();
     updateHeader();
     draw();
     updateProgress();
@@ -704,18 +732,25 @@ export function openCalligraphy(state, opts = {}) {
     if (result.passed && !wasDone) xp = XP_FIRST_PASS;
     else if (result.passed && result.score > prevBest) xp = XP_IMPROVED_PASS;
     if (xp > 0) safeCall(opts.onAwardXP, xp);
+    if (result.passed) safeCall(opts.onPass, { hanzi: current.hanzi, score: result.score });
     safeCall(opts.onSave);
 
     const comments = teacherComment(current, result);
+    // Danh hiệu + lời thầy đồ theo mốc điểm (đợt nâng cấp 28/11).
+    const band = TEACHER_TITLES.find((b) => result.score >= b.min) || TEACHER_TITLES[TEACHER_TITLES.length - 1];
+    const titleLine = band.lines[Math.floor(Math.random() * band.lines.length)];
     resultEl.hidden = false;
     resultEl.innerHTML = `
       <div><span class="clg-score ${result.passed ? 'pass' : 'fail'}">${result.score} điểm</span>
       ${result.passed ? ' — ✅ Đỗ!' : ' — ❌ Chưa đỗ (cần ≥ 70)'}</div>
+      <p class="clg-title-line">🏅 Danh hiệu: <strong>${band.title}</strong></p>
+      <p class="clg-comment">🖌️ ${titleLine}</p>
       <div class="clg-bars">Hình dạng ${result.shapeScore} · Hướng nét ${result.directionScore} ·
       Thứ tự ${result.orderScore} · Đủ nét ${result.countScore}</div>
       ${comments.map((c) => `<p class="clg-comment">🖌️ ${c}</p>`).join('')}
       ${xp > 0 ? `<p class="clg-xp">+${xp} XP vào Sổ học tập!</p>` : ''}`;
     renderList();
+    renderWishes();
     updateHeader();
   }
 
@@ -844,6 +879,7 @@ export function openCalligraphy(state, opts = {}) {
   }
 
   renderList();
+  renderWishes();
   updateHeader();
   draw();
   updateProgress();

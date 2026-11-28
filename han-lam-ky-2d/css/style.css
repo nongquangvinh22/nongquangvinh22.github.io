@@ -275,18 +275,59 @@ button.secondary { background: linear-gradient(180deg, #fdf6e3, #e8d9b0); }
 }
 #rotate-hint .rotate-icon { font-size: 22px; color: var(--seal-red); }
 
-/* ---------- Panel bài thi ---------- */
-#exam-panel {
+/* ---------- Panel bài thi + panel tính năng mới ---------- */
+#exam-panel, #feature-panel {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 60; width: min(640px, 94vw); max-height: 84vh; overflow-y: auto;
 }
-#exam-panel h2 { font-size: 18px; color: var(--seal-red); margin-bottom: 6px; }
-#exam-panel p { font-size: 14.5px; line-height: 1.55; margin: 8px 0; }
-#exam-panel .exam-q { font-weight: 700; margin-top: 12px; }
-#exam-panel .exam-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
-#exam-panel .exam-opts button { font-size: 14px; }
-#exam-panel .exam-result-correct { color: #2e7d32; }
-#exam-panel .exam-result-wrong { color: #b3261e; }
+#exam-panel h2, #feature-panel h2 { font-size: 18px; color: var(--seal-red); margin-bottom: 6px; }
+#exam-panel p, #feature-panel p { font-size: 14.5px; line-height: 1.55; margin: 8px 0; }
+#exam-panel .exam-q, #feature-panel .exam-q { font-weight: 700; margin-top: 12px; }
+#exam-panel .exam-opts, #feature-panel .exam-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+#exam-panel .exam-opts button, #feature-panel .exam-opts button { font-size: 14px; }
+#exam-panel .exam-result-correct, #feature-panel .exam-result-correct { color: #2e7d32; }
+#exam-panel .exam-result-wrong, #feature-panel .exam-result-wrong { color: #b3261e; }
+#feature-panel .exam-opts button.correct, #feature-body button.correct { background: #4caf50; color: #fff; border-color: #2e7d32; }
+#feature-panel .exam-opts button.wrong, #feature-body button.wrong { background: #e57373; color: #fff; border-color: #b3261e; }
+#feature-panel h3 { font-size: 15px; color: var(--seal-red); margin: 12px 0 4px; }
+
+/* ---------- Dấu son + truyện đọc (Sổ học tập) ---------- */
+.stamp-chip {
+  display: inline-block; padding: 4px 10px; margin: 2px;
+  border: 1px solid var(--gold); border-radius: 14px; font-size: 13px;
+  background: rgba(201,151,63,0.12); color: #7a5a34;
+}
+.stamp-chip--got { background: #b3261e; color: #fff8dc; border-color: #7d1712; font-weight: 700; }
+.story-btn { margin: 2px; font-size: 13.5px; padding: 8px 12px; }
+
+/* ---------- Câu sai bị mờ (gọi món trong vai) ---------- */
+#dialogue-options button.dimmed { opacity: 0.45; }
+
+/* ---------- Giờ giảng ---------- */
+.lecture-char {
+  font-family: "Noto Serif SC", "Noto Serif", serif;
+  font-size: 64px; font-weight: 900; text-align: center; color: var(--seal-red);
+  margin: 4px 0; line-height: 1.1;
+}
+.lecture-pinyin { text-align: center; font-style: italic; color: #6b4a1a; }
+.lecture-quote {
+  background: rgba(201,151,63,0.14); border-left: 3px solid var(--gold);
+  padding: 8px 12px; margin: 10px 0;
+}
+.lecture-quote-hanzi { font-family: "Noto Serif SC", serif; font-size: 19px; }
+.lecture-next { font-size: 13px; color: #7a5a34; }
+
+/* ---------- Truyện đọc + Sân đọc sách ---------- */
+.story-sent { border-bottom: 1px solid #d8c49a; padding: 8px 2px; }
+.story-hanzi { font-family: "Noto Serif SC", serif; font-size: 21px; }
+.story-pinyin { font-style: italic; color: #6b4a1a; font-size: 13.5px; }
+.story-vi { font-size: 14px; color: #2e6b34; }
+.story-word { padding: 5px 9px; font-size: 14px; margin: 2px; }
+.pomo-mode { font-size: 16px; font-weight: 700; text-align: center; color: var(--seal-red); }
+.pomo-time {
+  font-size: 52px; font-weight: 800; text-align: center; color: var(--seal-red);
+  font-variant-numeric: tabular-nums; margin: 2px 0; line-height: 1.1;
+}
 button.selected { outline: 3px solid var(--seal-red); background: linear-gradient(180deg, #f6d98a, #d9a441); }
 
 /* ---------- Responsive ---------- */
@@ -302,6 +343,8 @@ button.selected { outline: 3px solid var(--seal-red); background: linear-gradien
   #dialogue-options { grid-template-columns: 1fr; }
   #dialogue-panel { bottom: 76px; max-height: 66vh; }
   #help-panel { display: none; }
-  #exam-panel .exam-opts { grid-template-columns: 1fr; }
+  #exam-panel .exam-opts, #feature-panel .exam-opts { grid-template-columns: 1fr; }
+  .lecture-char { font-size: 48px; }
+  .pomo-time { font-size: 42px; }
   .hotspot .hotspot-label { font-size: 11px; }
 }
