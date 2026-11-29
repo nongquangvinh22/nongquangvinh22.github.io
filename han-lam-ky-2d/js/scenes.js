@@ -24,7 +24,7 @@ export const PORTRAIT_FALLBACK = {
   student3: { char: '强', color: '#3a6b7a' }
 };
 
-export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'hieu-thuoc', 'khach-diem', 'tiem-bach-hoa', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
+export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'hieu-thuoc', 'khach-diem', 'tiem-bach-hoa', 'hi-vien', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
 
 export const SCENES = {
   'pho-hoa': {
@@ -40,6 +40,7 @@ export const SCENES = {
       { id: 'pharmacy', x: 0.28, y: 0.88, label: '💊 Hiệu thuốc', kind: 'goto', scene: 'hieu-thuoc' },
       { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
       { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
+      { id: 'theater', x: 0.05, y: 0.62, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
       { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
     ],
@@ -97,6 +98,17 @@ export const SCENES = {
     // Tiệm bách hoá: kệ vải + quạt + lọ gốm, quầy + cân đồng bên phải.
     hotspots: [
       { id: 'shopkeeper', x: 0.70, y: 0.60, label: '🛍️ Chị Hàng Tạp', kind: 'npc', npc: 'shopkeeper' },
+      { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  // Đợt 3 (vòng 2) — Hí viện: sân khấu nhỏ với rèm đỏ, đèn lồng, phông núi.
+  'hi-vien': {
+    id: 'hi-vien',
+    name: 'Hí viện',
+    image: './assets/scenes/hi-vien.jpg',
+    hotspots: [
+      { id: 'theater', x: 0.50, y: 0.45, label: '🎭 Lên sân khấu diễn', kind: 'theater', npc: null },
       { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
     ],
     labels: []

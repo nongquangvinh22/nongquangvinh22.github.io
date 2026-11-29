@@ -7,7 +7,7 @@
 // answerOrder / openCalligraphy / buildExam / gradeExam — chỉ thay lớp
 // di chuyển 3D bằng chuyển cảnh 2D.
 
-import { RANKS, EXAM_TOTAL_QUESTIONS, EXAM_PASS_MARK, LECTURES, STORIES, CLASSICAL_PASSAGES, PEN_NAME_FIRST, PEN_NAME_SECOND, LISTEN_TONE, LISTEN_DIALOGUES, LISTEN_DICTATION, GRAMMAR_BOOKS, LESSON_HOMEWORK, CLASS_SCHEDULE } from './data.js';
+import { RANKS, EXAM_TOTAL_QUESTIONS, EXAM_PASS_MARK, LECTURES, STORIES, CLASSICAL_PASSAGES, PEN_NAME_FIRST, PEN_NAME_SECOND, LISTEN_TONE, LISTEN_DIALOGUES, LISTEN_DICTATION, GRAMMAR_BOOKS, LESSON_HOMEWORK, CLASS_SCHEDULE, PLAYS } from './data.js';
 import { loadSave, saveGame, getRank, awardStamp, todayKey, assignHomework, markHomeworkDone } from './save.js';
 import {
   getDialogue, completeOrder, recordWrongAnswer, speakChinese, speakTone,
@@ -229,6 +229,7 @@ function onHotspot(h) {
   else if (h.kind === 'quickquiz') openQuickQuiz();
   else if (h.kind === 'pomodoro') openPomodoro();
   else if (h.kind === 'story') openStory(STORIES[0].id);
+  else if (h.kind === 'theater') openTheater();
 }
 
 // Chữ trên bảng đen trong lớp học: theo lịch giờ học thật.
@@ -1340,6 +1341,139 @@ function renderStoryQuiz(story) {
     });
     wrap.appendChild(optsEl);
   });
+}
+
+// --- Hí viện (đợt 3 vòng 2): đóng vai trong vở kịch tiếng Trung ---
+function theaterPortraitHtml(npcId) {
+  const url = PORTRAIT_URLS[npcId];
+  if (url) return '<img src="' + url + '" alt="" class="theater-portrait">';
+  const fb = PORTRAIT_FALLBACK[npcId] || { char: '演', color: '#7a2e2e' };
+  return '<span class="theater-portrait-fb" style="background:' + fb.color + '">' + escapeHtml(fb.char) + '</span>';
+}
+
+function openTheater() {
+  const body = $('feature-body');
+  let html = '<h2>🎭 Hí viện</h2>' +
+    '<p>Đóng vai trong vở kịch tiếng Trung: nghe lời thoại của nhân vật rồi chọn câu đáp đúng của mình. Diễn sai được sửa ngay, diễn hết vở thì khán giả vỗ tay!</p>';
+  PLAYS.forEach((play) => {
+    const done = state.completed.includes('play-' + play.id);
+    html += '<div class="theater-play"><h3>' + escapeHtml(play.title) + ' — ' + escapeHtml(play.titleVi) + ' (' + escapeHtml(play.level) + ')</h3>' +
+      '<p>' + escapeHtml(play.desc) + '</p>' +
+      '<p class="theater-roles">Vai của bạn: <strong>' + escapeHtml(play.playerRole) + '</strong> · ' +
+      play.roles.map((r) => escapeHtml(r.role) + ' (' + escapeHtml(r.name) + ')').join(' · ') + '</p>' +
+      '<p><button type="button" class="theater-start" data-play="' + play.id + '">' + (done ? '🎭 Diễn lại vở này' : '🎭 Lên sân khấu diễn') + '</button></p></div>';
+  });
+  body.innerHTML = html;
+  body.querySelectorAll('.theater-start').forEach((b) => b.addEventListener('click', () => openPlay(b.dataset.play)));
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openPlay(playId) {
+  const play = PLAYS.find((p) => p.id === playId);
+  if (!play) return;
+  renderPlayTask(play, 0, 0);
+}
+
+function renderPlayTask(play, taskIdx, firstTryCount) {
+  const body = $('feature-body');
+  const task = play.tasks[taskIdx];
+  const roleName = ((play.roles.find((r) => r.npcId === task.npcId)) || { role: 'Nhân vật', name: '' });
+  const order = task.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  let wrongTried = false;
+  let html = '<h2>🎭 ' + escapeHtml(play.title) + ' — Màn ' + (taskIdx + 1) + '/' + play.tasks.length + '</h2>' +
+    '<p>Bạn đóng vai: <strong>' + escapeHtml(play.playerRole) + '</strong></p>' +
+    '<div class="theater-line">' + theaterPortraitHtml(task.npcId) +
+    '<div><p><strong>' + escapeHtml(roleName.role) + (roleName.name ? ' (' + escapeHtml(roleName.name) + ')' : '') + ':</strong></p>' +
+    '<p class="theater-say">' + escapeHtml(task.line.hanzi) + '</p>' +
+    '<p class="theater-pinyin">' + escapeHtml(task.line.pinyin) + '</p>' +
+    '<p>' + escapeHtml(task.line.vi) + '</p>' +
+    '<p><button type="button" class="theater-listen">🔊 Nghe lời thoại</button></p></div></div>' +
+    '<p class="exam-q">Bạn đáp lại thế nào?</p><div class="exam-opts" id="theater-opts"></div>' +
+    '<p id="theater-feedback"></p>';
+  body.innerHTML = html;
+  body.querySelector('.theater-listen').addEventListener('click', () => {
+    try { speakChinese(task.line.hanzi); } catch (_err) { /* bỏ qua */ }
+  });
+  const optsEl = body.querySelector('#theater-opts');
+  const fbEl = body.querySelector('#theater-feedback');
+  order.forEach((oi) => {
+    const opt = task.options[oi];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = escapeHtml(opt.hanzi) + '<small>' + escapeHtml(opt.pinyin) + ' — ' + escapeHtml(opt.meaning) + '</small>';
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      if (opt.kind === 'correct') {
+        [...optsEl.children].forEach((b) => { b.disabled = true; });
+        btn.classList.add('correct');
+        fbEl.className = 'exam-result-correct';
+        fbEl.textContent = '✓ Đúng rồi! Diễn hay lắm — sang màn sau nào.';
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.textContent = taskIdx + 1 >= play.tasks.length ? '👏 Kết màn — nghe vỗ tay' : '▶ Màn tiếp theo';
+        next.style.cssText = 'margin-top:12px;';
+        next.addEventListener('click', () => {
+          if (taskIdx + 1 >= play.tasks.length) renderPlayFinish(play, firstTryCount + (wrongTried ? 0 : 1));
+          else renderPlayTask(play, taskIdx + 1, firstTryCount + (wrongTried ? 0 : 1));
+        });
+        fbEl.after(next);
+      } else {
+        wrongTried = true;
+        btn.disabled = true;
+        btn.classList.add('dimmed');
+        fbEl.className = 'exam-result-wrong';
+        fbEl.textContent = '✗ ' + (opt.whyWrong || 'Câu này chưa đúng — thử câu khác nhé.');
+      }
+    });
+    optsEl.appendChild(btn);
+  });
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  const quit = document.createElement('button');
+  quit.type = 'button';
+  quit.className = 'secondary';
+  quit.textContent = 'Thoát vở diễn';
+  quit.addEventListener('click', () => { $('feature-panel').classList.add('hidden'); });
+  actions.appendChild(quit);
+  body.appendChild(actions);
+  openFeature();
+}
+
+function renderPlayFinish(play, firstTryCount) {
+  const body = $('feature-body');
+  const key = 'play-' + play.id;
+  const firstTime = !state.completed.includes(key);
+  if (firstTime) {
+    state.completed.push(key);
+    state.xp += 20;
+  } else {
+    state.xp += 10;
+  }
+  saveGame(state);
+  updateHUD(state);
+  awardStampToast('theater', 'Hí viện');
+  body.innerHTML = '<h2>👏👏👏 Vở diễn kết thúc!</h2>' +
+    '<p>Khán giả vỗ tay vang cả Hí viện! Bạn đã diễn đúng ngay lần đầu <strong>' + firstTryCount + '/' + play.tasks.length + '</strong> màn trong vở <strong>' + escapeHtml(play.title) + '</strong>.</p>' +
+    '<p>' + (firstTime ? 'Lần đầu diễn vở này: +20 XP!' : 'Diễn lại vở này: +10 XP!') + '</p>' +
+    '<p>Muốn diễn hay hơn nữa? Thử lại vở này, hoặc diễn vở còn lại nhé.</p>';
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.textContent = '🎭 Diễn vở khác';
+  again.addEventListener('click', () => openTheater());
+  actions.appendChild(again);
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
 }
 
 // --- Sân đọc sách Pomodoro + cổ văn + âm nền ---

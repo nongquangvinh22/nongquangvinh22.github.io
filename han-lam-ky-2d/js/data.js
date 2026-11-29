@@ -551,7 +551,8 @@ export const STAMP_ACTIVITIES = [
   { id: 'quiz', label: 'Đề ngắn đầu giờ' },
   { id: 'lecture', label: 'Nghe giảng' },
   { id: 'listening', label: 'Góc nghe' },
-  { id: 'grammar', label: 'Kệ mẫu câu' }
+  { id: 'grammar', label: 'Kệ mẫu câu' },
+  { id: 'theater', label: 'Hí viện' }
 ];
 
 // Bài về nhà theo bài vỡ lòng: học xong một bài, thầy giao 1–2 chữ
@@ -644,6 +645,124 @@ export const ORDER_REACTIONS = {
     rude: 'Chị Hàng Tạp nhăn mặt: "Này, mua đồ thì phải có đầu có đuôi chứ — nói như ra lệnh ai mà bán?"'
   }
 };
+
+// ---------------------------------------------------------------------------
+// Hí viện (đợt 3 vòng 2): đóng vai trong vở kịch tiếng Trung (HSK 1).
+// Mỗi vở 4 màn, mỗi màn 1 nhân vật nói 1 câu, người chơi chọn câu đáp
+// đúng trong 4 lựa chọn (1 đúng, 1 sai ngữ pháp, 1 lạc đề, 1 thiếu lễ
+// phép). Diễn sai được sửa ngay, nút sai mờ đi, chọn lại được. Diễn hết
+// vở: vỗ tay + 20 XP lần đầu / +10 XP diễn lại + 1 dấu son Hí viện/ngày.
+// Nhân vật do thầy đồ / Cô Bán Bánh / Ông Trà / Anh Mì đóng (dùng chân
+// dung có sẵn). Nội dung do game tự biên soạn.
+// ---------------------------------------------------------------------------
+export const PLAYS = [
+  {
+    id: 'family-dinner', title: 'Bữa cơm gia đình', titleVi: 'Một bữa cơm đầm ấm',
+    level: 'HSK 1',
+    desc: 'Cả nhà quây quần ăn cơm tối: bố hỏi thăm, mẹ hỏi tên tuổi, anh cho táo, rồi cả nhà cùng đi học.',
+    playerRole: 'Em út trong nhà',
+    roles: [
+      { npcId: 'teacher', role: 'Bố', name: 'Thầy đồ' },
+      { npcId: 'seller', role: 'Mẹ', name: 'Cô Bán Bánh' },
+      { npcId: 'noodleOwner', role: 'Anh trai', name: 'Anh Mì' }
+    ],
+    tasks: [
+      {
+        npcId: 'teacher',
+        line: { hanzi: '孩子，吃饭了！你好吗？', pinyin: 'Háizi, chī fàn le! Nǐ hǎo ma?', vi: 'Con ơi, ăn cơm thôi! Con có khỏe không?' },
+        options: [
+          { kind: 'correct', hanzi: '爸爸，我很好，谢谢！', pinyin: 'Bàba, wǒ hěn hǎo, xièxie!', meaning: 'Bố ơi, con rất khỏe, cảm ơn bố!' },
+          { kind: 'grammar', hanzi: '爸爸很好我，谢谢！', pinyin: 'Bàba hěn hǎo wǒ, xièxie!', meaning: 'Bố rất khỏe tôi, cảm ơn (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: 我很好 (tôi rất khỏe) mới đúng — chủ ngữ 我 đứng trước 很, còn 爸爸很好我 là sai ngữ pháp.' },
+          { kind: 'offtopic', hanzi: '我要去学校。', pinyin: 'Wǒ yào qù xuéxiào.', meaning: 'Tôi muốn đi đến trường (lạc đề — bố đang hỏi thăm con)', whyWrong: 'Lạc đề: bố hỏi con có khỏe không, con phải trả lời về sức khỏe — 我很好，谢谢！' },
+          { kind: 'rude', hanzi: '给我饭！', pinyin: 'Gěi wǒ fàn!', meaning: 'Đưa tôi cơm! (nghe như ra lệnh, thiếu lễ phép)', whyWrong: 'Thiếu lễ phép: 给我…！ nghe như ra lệnh. Nói với bố mẹ phải có câu đầy đủ và lời cảm ơn.' }
+        ]
+      },
+      {
+        npcId: 'seller',
+        line: { hanzi: '你叫什么名字？今年几岁了？', pinyin: 'Nǐ jiào shénme míngzi? Jīnnián jǐ suì le?', vi: 'Con tên gì? Năm nay con mấy tuổi?' },
+        options: [
+          { kind: 'correct', hanzi: '我叫小明，今年十岁。', pinyin: 'Wǒ jiào Xiǎomíng, jīnnián shí suì.', meaning: 'Con tên Tiểu Minh, năm nay con mười tuổi.' },
+          { kind: 'grammar', hanzi: '我十岁叫小明今年。', pinyin: 'Wǒ shí suì jiào Xiǎomíng jīnnián.', meaning: 'Tôi mười tuổi tên Tiểu Minh năm nay (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: tên trước, tuổi sau — 我叫小明，今年十岁 mới đúng.' },
+          { kind: 'offtopic', hanzi: '我喜欢中文。', pinyin: 'Wǒ xǐhuan Zhōngwén.', meaning: 'Tôi thích tiếng Trung (chưa trả lời câu hỏi của mẹ)', whyWrong: 'Chưa trả lời câu hỏi: mẹ hỏi tên và tuổi, con phải nói 我叫…，今年…岁。' },
+          { kind: 'rude', hanzi: '你问什么？', pinyin: 'Nǐ wèn shénme?', meaning: 'Mẹ hỏi gì cơ? (nghe cộc lốc, thiếu lễ phép)', whyWrong: 'Thiếu lễ phép: hỏi lại mẹ như vậy là không phải phép — con nên trả lời đàng hoàng: 我叫…' }
+        ]
+      },
+      {
+        npcId: 'noodleOwner',
+        line: { hanzi: '弟弟，给你一个苹果，好吃吗？', pinyin: 'Dìdi, gěi nǐ yí gè píngguǒ, hǎochī ma?', vi: 'Em ơi, cho em một quả táo, ngon không?' },
+        options: [
+          { kind: 'correct', hanzi: '谢谢哥哥！苹果很好吃！', pinyin: 'Xièxie gēge! Píngguǒ hěn hǎochī!', meaning: 'Cảm ơn anh! Táo ngon lắm!' },
+          { kind: 'grammar', hanzi: '哥哥谢谢苹果好吃很！', pinyin: 'Gēge xièxie píngguǒ hǎochī hěn!', meaning: 'Anh cảm ơn táo ngon rất (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: tính từ 好吃 đứng sau 很 — 很好吃 mới đúng, còn 好吃很 là sai ngữ pháp.' },
+          { kind: 'offtopic', hanzi: '我去学校了。', pinyin: 'Wǒ qù xuéxiào le.', meaning: 'Tôi đã đi học rồi (lạc đề — anh đang hỏi táo có ngon không)', whyWrong: 'Lạc đề: anh hỏi táo có ngon không, em phải trả lời về quả táo — 苹果很好吃！' },
+          { kind: 'rude', hanzi: '给我苹果，快点儿！', pinyin: 'Gěi wǒ píngguǒ, kuài diǎnr!', meaning: 'Đưa tôi táo, nhanh lên! (nghe như ra lệnh)', whyWrong: 'Thiếu lễ phép: 给我…，快点儿！ nghe như ra lệnh. Nhận đồ phải nói 谢谢 trước đã.' }
+        ]
+      },
+      {
+        npcId: 'teacher',
+        line: { hanzi: '吃完了，我们去学校吧！', pinyin: 'Chī wán le, wǒmen qù xuéxiào ba!', vi: 'Ăn xong rồi, chúng ta đi học thôi!' },
+        options: [
+          { kind: 'correct', hanzi: '好的，爸爸！我们走吧！', pinyin: 'Hǎo de, bàba! Wǒmen zǒu ba!', meaning: 'Vâng ạ, bố! Chúng ta đi thôi!' },
+          { kind: 'grammar', hanzi: '走吧我们，爸爸好的！', pinyin: 'Zǒu ba wǒmen, bàba hǎo de!', meaning: 'Đi thôi chúng ta, bố vâng (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: trả lời 好的，爸爸 trước, rồi mới rủ đi — 我们走吧！' },
+          { kind: 'offtopic', hanzi: '我喜欢吃面条。', pinyin: 'Wǒ xǐhuan chī miàntiáo.', meaning: 'Tôi thích ăn mì (lạc đề — bố đang rủ đi học)', whyWrong: 'Lạc đề: bố rủ đi học, con phải đáp lại lời rủ — 好的，我们走吧！' },
+          { kind: 'rude', hanzi: '快点儿走！', pinyin: 'Kuài diǎnr zǒu!', meaning: 'Nhanh lên đi! (nghe như ra lệnh)', whyWrong: 'Thiếu lễ phép: nói với bố như ra lệnh là không phải phép — phải nói 好的，爸爸！' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'market', title: 'Mua hàng ở chợ', titleVi: 'Một buổi đi chợ',
+    level: 'HSK 1',
+    desc: 'Người mua đi chợ mua táo, uống trà, ăn mì rồi chào tạm biệt — một vòng chợ bằng tiếng Trung.',
+    playerRole: 'Người đi chợ',
+    roles: [
+      { npcId: 'seller', role: 'Cô bán hàng', name: 'Cô Bán Bánh' },
+      { npcId: 'teaOwner', role: 'Ông bán trà', name: 'Ông Trà' },
+      { npcId: 'noodleOwner', role: 'Anh bán mì', name: 'Anh Mì' }
+    ],
+    tasks: [
+      {
+        npcId: 'seller',
+        line: { hanzi: '你好！你要买什么？', pinyin: 'Nǐ hǎo! Nǐ yào mǎi shénme?', vi: 'Xin chào! Bạn muốn mua gì?' },
+        options: [
+          { kind: 'correct', hanzi: '你好！我要买苹果。', pinyin: 'Nǐ hǎo! Wǒ yào mǎi píngguǒ.', meaning: 'Xin chào! Tôi muốn mua táo.' },
+          { kind: 'grammar', hanzi: '我苹果要买。', pinyin: 'Wǒ píngguǒ yào mǎi.', meaning: 'Tôi táo muốn mua (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: 要 (muốn) đứng trước động từ 买 — 我要买苹果 mới đúng.' },
+          { kind: 'offtopic', hanzi: '我要去学校。', pinyin: 'Wǒ yào qù xuéxiào.', meaning: 'Tôi muốn đi đến trường (lạc đề — đang ở chợ mua hàng)', whyWrong: 'Lạc đề: đang ở chợ mua hàng thì phải nói tên món muốn mua — 我要买…' },
+          { kind: 'rude', hanzi: '给我苹果！', pinyin: 'Gěi wǒ píngguǒ!', meaning: 'Đưa tôi táo! (nghe như ra lệnh)', whyWrong: 'Thiếu lễ phép: 给我…！ nghe như ra lệnh. Mua hàng nên nói 我要…，谢谢！' }
+        ]
+      },
+      {
+        npcId: 'teaOwner',
+        line: { hanzi: '你要喝什么茶？', pinyin: 'Nǐ yào hē shénme chá?', vi: 'Bạn muốn uống trà gì?' },
+        options: [
+          { kind: 'correct', hanzi: '我要一杯绿茶，谢谢！', pinyin: 'Wǒ yào yì bēi lǜchá, xièxie!', meaning: 'Tôi muốn một cốc trà xanh, cảm ơn!' },
+          { kind: 'grammar', hanzi: '我一杯绿茶要，谢谢！', pinyin: 'Wǒ yì bēi lǜchá yào, xièxie!', meaning: 'Tôi một cốc trà xanh muốn, cảm ơn (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: 要 đứng trước món gọi — 我要一杯绿茶 mới đúng, còn 我…要 là sai ngữ pháp.' },
+          { kind: 'offtopic', hanzi: '今天天气很好。', pinyin: 'Jīntiān tiānqì hěn hǎo.', meaning: 'Hôm nay thời tiết rất đẹp (lạc đề — ông đang hỏi trà)', whyWrong: 'Lạc đề: ông hỏi bạn muốn uống trà gì, phải nói tên trà — 我要一杯…' },
+          { kind: 'rude', hanzi: '给我茶！', pinyin: 'Gěi wǒ chá!', meaning: 'Đưa tôi trà! (nghe như ra lệnh)', whyWrong: 'Thiếu lễ phép: 给我…！ nghe như ra lệnh. Gọi món nên nói 我要…，谢谢！' }
+        ]
+      },
+      {
+        npcId: 'noodleOwner',
+        line: { hanzi: '你要吃什么面？', pinyin: 'Nǐ yào chī shénme miàn?', vi: 'Bạn muốn ăn mì gì?' },
+        options: [
+          { kind: 'correct', hanzi: '我要一碗牛肉面，谢谢！', pinyin: 'Wǒ yào yì wǎn niúròu miàn, xièxie!', meaning: 'Tôi muốn một bát mì bò, cảm ơn!' },
+          { kind: 'grammar', hanzi: '我一碗牛肉面要，谢谢！', pinyin: 'Wǒ yì wǎn niúròu miàn yào, xièxie!', meaning: 'Tôi một bát mì bò muốn, cảm ơn (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự từ: 要 đứng trước món gọi — 我要一碗牛肉面 mới đúng.' },
+          { kind: 'offtopic', hanzi: '我喜欢中文。', pinyin: 'Wǒ xǐhuan Zhōngwén.', meaning: 'Tôi thích tiếng Trung (lạc đề — anh đang hỏi mì)', whyWrong: 'Lạc đề: anh hỏi bạn muốn ăn mì gì, phải nói tên mì — 我要一碗…' },
+          { kind: 'rude', hanzi: '给我面条！', pinyin: 'Gěi wǒ miàntiáo!', meaning: 'Đưa tôi mì! (nghe như ra lệnh)', whyWrong: 'Thiếu lễ phép: 给我…！ nghe như ra lệnh. Gọi món nên nói 我要…，谢谢！' }
+        ]
+      },
+      {
+        npcId: 'seller',
+        line: { hanzi: '谢谢！再见！', pinyin: 'Xièxie! Zàijiàn!', vi: 'Cảm ơn! Tạm biệt!' },
+        options: [
+          { kind: 'correct', hanzi: '不客气，再见！', pinyin: 'Bú kèqi, zàijiàn!', meaning: 'Không có gì, tạm biệt!' },
+          { kind: 'grammar', hanzi: '再见不客气！', pinyin: 'Zàijiàn bú kèqi!', meaning: 'Tạm biệt không có gì (câu sai thứ tự từ)', whyWrong: 'Sai thứ tự: 不客气 (không có gì) đáp lại lời cảm ơn trước, rồi mới nói 再见 (tạm biệt).' },
+          { kind: 'offtopic', hanzi: '我要买苹果。', pinyin: 'Wǒ yào mǎi píngguǒ.', meaning: 'Tôi muốn mua táo (lạc đề — đã mua xong, đang chào tạm biệt)', whyWrong: 'Lạc đề: đã mua xong rồi, đang chào tạm biệt thì phải nói 不客气，再见！' },
+          { kind: 'rude', hanzi: '走了！', pinyin: 'Zǒu le!', meaning: 'Đi đây! (bỏ đi không một lời chào, thiếu lễ phép)', whyWrong: 'Thiếu lễ phép: chào tạm biệt phải nói 再见, đừng bỏ đi không một lời.' }
+        ]
+      }
+    ]
+  }
+];
 
 // Giờ giảng một chữ: mỗi 15 phút đổi một chữ trong 16 chữ luyện viết.
 // Mỗi bài gồm nguồn gốc chữ, một câu trích cổ văn (phạm vi công cộng) và
