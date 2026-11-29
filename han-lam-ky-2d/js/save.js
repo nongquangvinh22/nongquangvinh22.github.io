@@ -68,7 +68,10 @@ export function loadSave() {
     // homework: { date: 'YYYY-MM-DD', chars: [chữ], done: [chữ đã viết đỗ] }.
     // reminders: { [classId|'quickquiz']: true } — chỉ báo trong trang.
     homework: { date: '', chars: [], done: [] },
-    reminders: {}
+    reminders: {},
+    // Vòng 3 (29/11): người trong phố đã gặp { [npcId]: true } — hiển thị
+    // chip "Đã gặp X/7 người trong phố" trên cảnh Phố Hoa.
+    metNPCs: {}
   };
   try {
     if (typeof localStorage === 'undefined') return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -137,7 +140,10 @@ export function loadSave() {
       lastOrders,
       penName,
       homework,
-      reminders
+      reminders,
+      metNPCs: parsed.metNPCs && typeof parsed.metNPCs === 'object' && !Array.isArray(parsed.metNPCs)
+        ? parsed.metNPCs
+        : {}
     };
   } catch (_err) {
     return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -174,7 +180,8 @@ export function saveGame(state) {
       lastOrders: cleanLastOrders(state.lastOrders),
       penName: typeof state.penName === 'string' ? state.penName : '',
       homework: cleanHomework(state.homework),
-      reminders: cleanReminders(state.reminders)
+      reminders: cleanReminders(state.reminders),
+      metNPCs: state.metNPCs && typeof state.metNPCs === 'object' && !Array.isArray(state.metNPCs) ? state.metNPCs : {}
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (_err) {

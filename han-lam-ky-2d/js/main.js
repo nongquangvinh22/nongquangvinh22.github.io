@@ -46,6 +46,85 @@ function nextSessionToday(cls, now) {
   return null;
 }
 
+// Vòng 3 (giống Thầy Đồ): NPC trong phố — chip "Đã gặp X/7 người trong phố".
+const STREET_NPCS = ['seller', 'teaOwner', 'noodleOwner', 'courier', 'herbalist', 'innkeeper', 'shopkeeper'];
+
+function nextClassInfo(now) {
+  let best = null;
+  for (const cls of CLASS_SCHEDULE) {
+    const t = nextSessionToday(cls, now);
+    if (t && (!best || t.getTime() < best.time.getTime())) best = { cls, time: t };
+  }
+  return best;
+}
+
+function fmtHHMM(t) {
+  return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+}
+
+// Vẽ 3 thẻ trên màn hình bắt đầu: Giờ học tới / Lộ trình lớp / Bảng vàng cá nhân.
+function renderStartScreen() {
+  const now = new Date();
+  const nextEl = $('start-next-class');
+  if (nextEl) {
+    const next = nextClassInfo(now);
+    if (next) {
+      const mins = Math.max(0, Math.round((next.time.getTime() - now.getTime()) / 60000));
+      nextEl.innerHTML = '<h3>🕖 Giờ học tới</h3><b>' + escapeHtml(next.cls.name) + ' · ' + fmtHHMM(next.time) + '</b>' +
+        '<br><span>' + (mins === 0 ? 'Đang vào học — vào lớp ngay!' : 'Còn ' + mins + ' phút nữa') + '</span>' +
+        '<br><small>' + escapeHtml(next.cls.content || '') + '</small>';
+    } else {
+      nextEl.innerHTML = '<h3>🕖 Giờ học tới</h3><span>Hôm nay đã hết buổi học.</span><br><small>Ngày mai 07:00 có lớp Vỡ lòng.</small>';
+    }
+  }
+  const roadEl = $('start-roadmap');
+  if (roadEl) {
+    roadEl.innerHTML = '<h3>🎓 Lộ trình lớp</h3>' + CLASS_SCHEDULE.map((cls) => {
+      const t = nextSessionToday(cls, now);
+      return '<div class="roadmap-row"><span>' + escapeHtml(cls.name) + '</span><b>' + (t ? fmtHHMM(t) : 'mai 07:00') + '</b></div>';
+    }).join('') + '<small>4 buổi/ngày · mỗi buổi 45 phút · theo giờ thật</small>';
+  }
+  const recEl = $('start-records');
+  if (recEl) {
+    let bestCallig = 0;
+    const cg = state.calligraphy && typeof state.calligraphy === 'object' ? state.calligraphy : {};
+    for (const k of Object.keys(cg)) {
+      const b = cg[k] && typeof cg[k].best === 'number' ? cg[k].best : 0;
+      if (b > bestCallig) bestCallig = b;
+    }
+    let bestExam = null;
+    const ex = Array.isArray(state.examResults) ? state.examResults : [];
+    for (const r of ex) {
+      if (r && typeof r.score === 'number' && typeof r.total === 'number' && r.total > 0) {
+        const ratio = r.score / r.total;
+        if (!bestExam || ratio > bestExam.ratio) bestExam = { ratio, score: r.score, total: r.total };
+      }
+    }
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const weekKey = weekAgo.getFullYear() + '-' + String(weekAgo.getMonth() + 1).padStart(2, '0') + '-' + String(weekAgo.getDate()).padStart(2, '0');
+    let weekStamps = 0;
+    const st = state.stamps && typeof state.stamps === 'object' ? state.stamps : {};
+    for (const k of Object.keys(st)) {
+      if (typeof st[k] === 'string' && st[k] >= weekKey) weekStamps++;
+    }
+    const hasAny = bestCallig > 0 || bestExam || weekStamps > 0 || (state.xp || 0) > 0;
+    recEl.innerHTML = '<h3>🏆 Bảng vàng của con</h3>' + (hasAny
+      ? '<div class="roadmap-row"><span>Điểm luyện chữ cao nhất</span><b>' + bestCallig + '</b></div>' +
+        '<div class="roadmap-row"><span>Kỳ thi tốt nhất</span><b>' + (bestExam ? bestExam.score + '/' + bestExam.total : '—') + '</b></div>' +
+        '<div class="roadmap-row"><span>Dấu son 7 ngày qua</span><b>' + weekStamps + '</b></div>' +
+        '<div class="roadmap-row"><span>Tổng XP</span><b>' + (state.xp || 0) + '</b></div>'
+      : '<span>Chưa có kỷ lục — hãy học bài vỡ lòng đầu tiên!</span>');
+  }
+}
+
+// Chip "Đã gặp X/7 người trong phố" trên cảnh Phố Hoa (số thật từ save).
+function updateStreetChip() {
+  const chip = $('street-chip');
+  if (!chip) return;
+  const met = STREET_NPCS.filter((id) => state.metNPCs && state.metNPCs[id]).length;
+  chip.textContent = '🌆 Phố Hoa lúc hoàng hôn · Đã gặp ' + met + '/' + STREET_NPCS.length + ' người trong phố';
+}
+
 // Kiểm tra nhắc nhở mỗi 30 giây: lớp học hoặc đề ngắn mở trong 5 phút nữa
 // thì báo bằng thông báo trong trang (không phải push/email).
 function checkReminders() {
@@ -203,6 +282,11 @@ function renderScene(scene) {
     b.classList.toggle('active', b.dataset.scene === scene.id);
   });
 
+  // Vòng 3: lớp sinh khí (đèn lồng, người qua đường, chip đếm người) chỉ hiện ở Phố Hoa.
+  const life = $('scene-life');
+  if (life) life.classList.toggle('hidden', scene.id !== 'pho-hoa');
+  if (scene.id === 'pho-hoa') updateStreetChip();
+
   if (scene.id === 'lop-hoc') updateBlackboardForSchedule();
   positionOverlays();
 }
@@ -283,6 +367,14 @@ function closeAllPanels() {
 function openDialogue(npcId) {
   const dlg = getDialogue(npcId, state);
   if (!dlg) return;
+  // Vòng 3: ghi lại NPC trong phố đã gặp (chip "Đã gặp X/7 người trong phố").
+  if (STREET_NPCS.includes(npcId)) {
+    if (!state.metNPCs || typeof state.metNPCs !== 'object') state.metNPCs = {};
+    if (!state.metNPCs[npcId]) {
+      state.metNPCs[npcId] = true;
+      saveGame(state);
+    }
+  }
   currentDialogue = { npcId, quest: dlg.quest || null, order: dlg.order || null };
   listenText = '你好';
 
@@ -1677,10 +1769,11 @@ function freshStateWithName(name) {
   s.penName = '';
   s.homework = { date: '', chars: [], done: [] };
   s.reminders = {};
+  s.metNPCs = {};
   return s;
 }
 
-function startGame() {
+function startGame(targetScene) {
   const nameInput = $('player-name');
   const name = nameInput.value.trim() || 'Học trò';
   // Đổi tên khi save cũ đã có XP = tạo nhân vật mới (như bản 3D).
@@ -1700,13 +1793,17 @@ function startGame() {
   $('scene-bar').classList.remove('hidden');
   started = true;
   updateHUD(state);
-  gotoScene('pho-hoa', true);
+  gotoScene(targetScene || 'pho-hoa', true);
   checkReminders();
   showToast('Chào mừng ' + state.playerName + ' đến làng Thanh Khê! Hãy gặp thầy đồ ở lớp học nhé!');
 }
 
 // --- Sự kiện ---
-$('btn-start').addEventListener('click', startGame);
+$('btn-start').addEventListener('click', () => startGame());
+// Vòng 3: lưới khu vực trên màn hình bắt đầu — bấm để vào thẳng nơi đó.
+document.querySelectorAll('#start-areas button').forEach((b) => {
+  b.addEventListener('click', () => startGame(b.dataset.scene));
+});
 $('player-name').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') startGame();
 });
@@ -1824,10 +1921,16 @@ window.setInterval(() => {
   checkReminders();
 }, 30000);
 
+// Vòng 3: thẻ Giờ học tới trên màn hình bắt đầu — cập nhật mỗi phút khi chưa vào game.
+window.setInterval(() => {
+  if (!started) renderStartScreen();
+}, 60000);
+
 // ---------------------------------------------------------------------------
 // Khởi tạo: điền tên từ save cũ, tải trước ảnh các cảnh
 // ---------------------------------------------------------------------------
 $('player-name').value = state.playerName || '';
+renderStartScreen();
 // Nạp ảnh nền từ .b64 trước (repo chỉ có file text), xong mới vẽ cảnh đầu.
 // Nếu .b64 không tải được, loader giữ đường dẫn .jpg gốc.
 loadSceneImages().then(() => {
@@ -1835,6 +1938,11 @@ loadSceneImages().then(() => {
     const im = new Image();
     im.src = SCENES[id].image;
   });
+  // Vòng 3: nền màn hình bắt đầu là tranh cổng trường (đã giải mã từ .b64).
+  const hero = $('start-hero-img');
+  if (hero && SCENES['cong-truong'] && SCENES['cong-truong'].image) {
+    hero.src = SCENES['cong-truong'].image;
+  }
   updateHUD(state);
   renderScene(getScene('pho-hoa'));
 });
