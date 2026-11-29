@@ -284,13 +284,13 @@ function figureSvg(f) {
       + '<path d="M18 16 Q30 6 42 16 L40 23 L20 23 Z" fill="#26221f"/>'
       + '<circle cx="30" cy="12" r="3.5" fill="#26221f"/>'
       + '<circle cx="30" cy="27" r="9" fill="#f2c89b"/>'
-      + '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea"/>'
       + '<circle cx="26" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
       + '<circle cx="34" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
       + '<path d="M29.5 26 L30.5 26" stroke="#3a2e26" stroke-width="1.2"/>'
       + '<path d="M20 38 Q30 34 40 38 L46 96 Q47 106 44 108 L16 108 Q13 106 14 96 Z" fill="#2e3a4d"/>'
       + '<path d="M26 39 L30 45 L34 39" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
       + '<path d="M18 62 L42 62" stroke="#c9a227" stroke-width="2.5"/>'
+      + '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea" stroke="#d8cfb8" stroke-width="0.8"/>'
       + '<path d="M40 42 L52 30" stroke="#2e3a4d" stroke-width="4" stroke-linecap="round"/>'
       + '<path d="M52 30 L58 14" stroke="#8a6a45" stroke-width="2" stroke-linecap="round"/>'
       + '<path d="M20 42 L12 58" stroke="#2e3a4d" stroke-width="4" stroke-linecap="round"/>'
@@ -320,7 +320,7 @@ function figureSvg(f) {
         + '<path d="M40 17 L52 15 L52 19 L40 19 Z" fill="#26221f"/>';
     }
     const beard = f.beard
-      ? '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea"/>' : '';
+      ? '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea" stroke="#d8cfb8" stroke-width="0.8"/>' : '';
     const apron = f.apron
       ? '<path d="M21 44 L39 44 L41 96 L19 96 Z" fill="#e8dcc8" opacity="0.9"/>'
         + '<path d="M23 44 L37 44" stroke="#c9a227" stroke-width="1.5"/>' : '';
@@ -328,7 +328,7 @@ function figureSvg(f) {
       ? '<path d="M18 40 L42 64" stroke="#3a2e26" stroke-width="3"/>' : '';
     let prop = '';
     if (f.prop === 'scroll') prop = '<rect x="48" y="48" width="8" height="22" rx="3" fill="#fdf6e3" stroke="#c9a227" stroke-width="1"/>';
-    else if (f.prop === 'cup') prop = '<path d="M46 58 L56 58 L54 66 L48 66 Z" fill="#7a4a2e"/><path d="M56 60 Q60 62 56 64" fill="none" stroke="#7a4a2e" stroke-width="1.5"/>';
+    else if (f.prop === 'cup') prop = '<path d="M44 56 L58 56 L56 68 L46 68 Z" fill="#f5f2ea" stroke="#7a4a2e" stroke-width="1.2"/><path d="M58 58 Q62 61 58 65" fill="none" stroke="#7a4a2e" stroke-width="1.5"/><ellipse cx="51" cy="57" rx="6" ry="1.5" fill="#c98a4a"/>';
     else if (f.prop === 'bowl') prop = '<ellipse cx="52" cy="62" rx="7" ry="4" fill="#b03a2e"/><path d="M48 56 L56 50 M50 57 L58 51" stroke="#8a6a45" stroke-width="1.5"/>';
     else if (f.prop === 'letter') prop = '<rect x="48" y="52" width="10" height="14" rx="1" fill="#fdf6e3" stroke="#c9a227" stroke-width="1"/><circle cx="53" cy="59" r="1.5" fill="#b03a2e"/>';
     else if (f.prop === 'key') prop = '<circle cx="52" cy="54" r="3" fill="none" stroke="#c9a227" stroke-width="1.5"/><path d="M52 57 L52 68 M52 64 L56 64 M52 67 L55 67" stroke="#c9a227" stroke-width="1.5"/>';
@@ -340,11 +340,11 @@ function figureSvg(f) {
       + '<circle cx="30" cy="27" r="9" fill="#f2c89b"/>'
       + '<circle cx="26" cy="26" r="1.3" fill="#26221f"/>'
       + '<circle cx="34" cy="26" r="1.3" fill="#26221f"/>'
-      + beard
       + '<path d="M20 38 Q30 34 40 38 L46 96 Q47 106 44 108 L16 108 Q13 106 14 96 Z" fill="' + robe + '"/>'
       + '<path d="M26 39 L30 45 L34 39" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
       + apron
       + '<path d="M18 62 L42 62" stroke="#c9a227" stroke-width="2.5"/>'
+      + beard
       + strap
       + '<path d="M40 42 L52 30" stroke="' + robe + '" stroke-width="4" stroke-linecap="round"/>'
       + '<path d="M20 42 L12 58" stroke="' + robe + '" stroke-width="4" stroke-linecap="round"/>'
