@@ -211,6 +211,11 @@ const hotspotsEl = $('hotspots');
 const labelsEl = $('scene-labels');
 const fadeEl = $('scene-fade');
 
+// Vòng 3d: ảnh cảnh tải chậm (chưa có naturalWidth lúc renderScene) thì
+// positionOverlays trả về sớm và các hotspot/nhân vật dồn về góc trên-trái.
+// Nghe sự kiện load của ảnh để định vị lại ngay khi ảnh về.
+sceneImg.addEventListener('load', () => positionOverlays());
+
 // Ví dụ có thể là chuỗi hoặc object {hanzi, pinyin, meaning} (QUESTS/LESSONS
 // dùng object). String(object) ra "[object Object]" nên phải định dạng rõ.
 function formatExample(ex) {
