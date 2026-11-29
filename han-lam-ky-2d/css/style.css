@@ -121,7 +121,7 @@ button.secondary { background: linear-gradient(180deg, #fdf6e3, #e8d9b0); }
 #stroll { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #1a140d; }
 #stroll-strip { position: absolute; top: 0; left: 0; height: 100%; will-change: transform; }
 #stroll-strip img { height: 100%; width: auto; display: block; user-select: none; -webkit-user-drag: none; }
-#stroll-stops { position: absolute; inset: 0; }
+#stroll-stops { position: absolute; inset: 0; z-index: 4; }
 .stroll-stop { position: absolute; bottom: 30%; transform: translate(-50%, -100%); background: rgba(255, 251, 238, 0.95); border: 1px solid #c9a227; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: #5a3a1a; white-space: nowrap; cursor: pointer; }
 .stroll-stop.current { background: var(--seal-red); color: #fff; border-color: #7d1712; }
 #stroll-top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: rgba(255, 251, 238, 0.95); border: 1px solid #c9a227; border-radius: 999px; padding: 6px 12px; z-index: 2; }

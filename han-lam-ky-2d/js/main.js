@@ -16,8 +16,8 @@ import {
 } from './dialogue.js';
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
-import { SCENES, SCENE_ORDER, STROLL_STOPS, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129o';
-import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129o';
+import { SCENES, SCENE_ORDER, STROLL_STOPS, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129p';
+import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129p';
 
 // ---------------------------------------------------------------------------
 // Trạng thái + DOM
@@ -402,7 +402,7 @@ function playerSvg() {
     + '<g class="p-leg p-leg-l"><path d="M26 92 L23 103 L28 103 L31 92 Z" fill="#2e3a4d"/><ellipse cx="25" cy="105" rx="4.5" ry="2" fill="#3a2e26"/></g>'
     + '<g class="p-leg p-leg-r"><path d="M34 92 L37 103 L32 103 L29 92 Z" fill="#2e3a4d"/><ellipse cx="35" cy="105" rx="4.5" ry="2" fill="#3a2e26"/></g>'
     + '<g class="p-body">'
-    + '<path d="M20 36 Q30 32 40 36 L46 94 Q47 102 44 104 L16 104 Q13 102 14 94 Z" fill="#2e6b5a"/>'
+    + '<path d="M20 36 Q30 32 40 36 L44 88 Q45 92 42 92 L18 92 Q15 92 16 88 Z" fill="#2e6b5a"/>'
     + '<path d="M26 37 L30 43 L34 37" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
     + '<path d="M18 60 L42 60" stroke="#c9a227" stroke-width="2.5"/>'
     + '<path d="M40 40 L50 34" stroke="#2e6b5a" stroke-width="4" stroke-linecap="round"/>'
@@ -510,13 +510,18 @@ let strollRaf = 0;
 let strollBuilt = false;
 
 function nearestStrollStop(x) {
+  const best = nearestStrollStopAny(x);
+  return best && Math.abs(best.x - x) <= 0.06 ? best : null;
+}
+
+function nearestStrollStopAny(x) {
   let best = null;
   let bestD = Infinity;
   STROLL_STOPS.forEach((s) => {
     const d = Math.abs(s.x - x);
     if (d < bestD) { bestD = d; best = s; }
   });
-  return bestD <= 0.06 ? best : null;
+  return best;
 }
 
 function renderStrollStops() {
@@ -565,8 +570,12 @@ function updateStrollUI() {
   });
   const enter = $('btn-stroll-enter');
   if (enter) {
-    enter.disabled = !cur;
-    enter.textContent = cur ? '🚪 Vào ' + cur.label.replace(/^[^\s]+\s/, '') : '🚪 Vào quán';
+    // Không bao giờ mờ nút: chưa tới điểm dừng thì bấm để đi tới đó rồi vào.
+    const target = cur || nearestStrollStopAny(strollX);
+    enter.disabled = false;
+    enter.textContent = target
+      ? (cur ? '🚪 Vào ' : '🚪 Tới ') + target.label.replace(/^[^\s]+\s/, '')
+      : '🚪 Vào quán';
   }
 }
 
@@ -2288,7 +2297,9 @@ $('btn-stroll-prev').addEventListener('click', () => walkStrollTo(strollAdjacent
 $('btn-stroll-next').addEventListener('click', () => walkStrollTo(strollAdjacent(1).x));
 $('btn-stroll-enter').addEventListener('click', () => {
   const cur = nearestStrollStop(strollX);
-  if (cur) closeStroll(cur.scene);
+  if (cur) { closeStroll(cur.scene); return; }
+  const target = nearestStrollStopAny(strollX);
+  if (target) walkStrollTo(target.x, () => closeStroll(target.scene));
 });
 $('btn-stroll-exit').addEventListener('click', () => closeStroll());
 $('btn-stroll-close').addEventListener('click', () => closeStroll());

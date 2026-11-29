@@ -47,18 +47,21 @@ export const SCENES = {
     image: './assets/scenes/pho-hoa.jpg',
     // Panorama hoàng hôn 2736×912: quán trà bên trái, phố chợ ở giữa,
     // sạp hàng bên phải. Người đưa thư áo xanh đang đi giữa phố.
+    // LƯU Ý: trên màn 16:9 chỉ thấy x ∈ [0.20, 0.80] của panorama — mọi
+    // điểm nóng/nhân vật ở Phố Hoa phải nằm trong khoảng đó (Quán trà và
+    // Quán mì từng ở 0.15/0.90 nên không bấm được, đã dời vào trong).
     hotspots: [
-      { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'goto', scene: 'quan-tra' },
-      { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'goto', scene: 'quan-mi' },
+      { id: 'tea', x: 0.24, y: 0.80, label: '🍵 Quán trà', kind: 'goto', scene: 'quan-tra' },
+      { id: 'noodle', x: 0.76, y: 0.70, label: '🍜 Quán mì', kind: 'goto', scene: 'quan-mi' },
       { id: 'pharmacy', x: 0.28, y: 0.88, label: '💊 Hiệu thuốc', kind: 'goto', scene: 'hieu-thuoc' },
       { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
       { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
       { id: 'theater', x: 0.35, y: 0.55, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' },
-      { id: 'stroll', x: 0.50, y: 0.90, label: '🚶 Dạo phố', kind: 'stroll' }
+      { id: 'stroll', x: 0.50, y: 0.78, label: '🚶 Dạo phố', kind: 'stroll' }
     ],
     figures: [
-      { id: 'seller', x: 0.84, y: 0.86, kind: 'npc', npc: 'seller', label: 'Cô Bán Bánh', robe: '#b03a2e', hat: 'bun', apron: true, prop: 'basket' },
+      { id: 'seller', x: 0.78, y: 0.86, kind: 'npc', npc: 'seller', label: 'Cô Bán Bánh', robe: '#b03a2e', hat: 'bun', apron: true, prop: 'basket' },
       { id: 'courier', x: 0.42, y: 0.76, kind: 'npc', npc: 'courier', label: 'Anh Đưa Thư', robe: '#3d6b4f', hat: 'conical', strap: true, prop: 'letter' }
     ],
     labels: []
