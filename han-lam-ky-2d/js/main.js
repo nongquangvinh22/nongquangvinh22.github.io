@@ -16,7 +16,7 @@ import {
 } from './dialogue.js';
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
-import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129h';
+import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129k';
 import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129f';
 
 // ---------------------------------------------------------------------------
@@ -123,6 +123,35 @@ function updateStreetChip() {
   if (!chip) return;
   const met = STREET_NPCS.filter((id) => state.metNPCs && state.metNPCs[id]).length;
   chip.textContent = '🌆 Phố Hoa lúc hoàng hôn · Đã gặp ' + met + '/' + STREET_NPCS.length + ' người trong phố';
+}
+
+// Vòng 3b: người đi lại ở MỌI cảnh — số người theo scene.life.walkers (1–3),
+// tốc độ/vị trí/màu theo chỉ số (đã định sẵn trong CSS: walker-1/2/3).
+const WALKER_COLORS = ['#2e3a4d', '#4a2e2e', '#2e4034'];
+function walkerSvg(color) {
+  return '<svg viewBox="0 0 40 84" aria-hidden="true"><path d="M13 10 L20 1 L27 10 Z" fill="' + color + '"/><circle cx="20" cy="15" r="6.5" fill="' + color + '"/><path d="M13 24 Q20 20 27 24 L31 60 Q32 72 30 82 L10 82 Q8 72 9 60 Z" fill="' + color + '"/></svg>';
+}
+function renderLife(scene) {
+  const life = $('scene-life');
+  if (!life) return;
+  const n = scene.life && typeof scene.life.walkers === 'number'
+    ? Math.max(0, Math.min(3, scene.life.walkers)) : 0;
+  life.classList.toggle('hidden', n === 0);
+  // Đèn lồng nhấp nháy + chip đếm người chỉ có ở Phố Hoa.
+  life.querySelectorAll('.lantern-glow').forEach((g) => { g.style.display = scene.id === 'pho-hoa' ? '' : 'none'; });
+  const chip = $('street-chip');
+  if (chip) chip.style.display = scene.id === 'pho-hoa' ? '' : 'none';
+  if (scene.id === 'pho-hoa') updateStreetChip();
+  const wrap = $('life-walkers');
+  if (wrap) {
+    wrap.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const w = document.createElement('div');
+      w.className = 'walker walker-' + (i + 1);
+      w.innerHTML = walkerSvg(WALKER_COLORS[i % WALKER_COLORS.length]);
+      wrap.appendChild(w);
+    }
+  }
 }
 
 // Kiểm tra nhắc nhở mỗi 30 giây: lớp học hoặc đề ngắn mở trong 5 phút nữa
@@ -282,10 +311,9 @@ function renderScene(scene) {
     b.classList.toggle('active', b.dataset.scene === scene.id);
   });
 
-  // Vòng 3: lớp sinh khí (đèn lồng, người qua đường, chip đếm người) chỉ hiện ở Phố Hoa.
-  const life = $('scene-life');
-  if (life) life.classList.toggle('hidden', scene.id !== 'pho-hoa');
-  if (scene.id === 'pho-hoa') updateStreetChip();
+  // Vòng 3b: lớp sinh khí — người đi lại ở mọi cảnh (số người theo scene.life),
+  // đèn lồng + chip đếm người chỉ có ở Phố Hoa.
+  renderLife(scene);
 
   if (scene.id === 'lop-hoc') updateBlackboardForSchedule();
   positionOverlays();

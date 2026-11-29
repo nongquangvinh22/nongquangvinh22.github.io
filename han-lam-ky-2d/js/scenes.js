@@ -29,6 +29,7 @@ export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'hieu-thuoc', 'kha
 export const SCENES = {
   'pho-hoa': {
     id: 'pho-hoa',
+    life: { walkers: 3 },
     name: 'Phố Hoa',
     image: './assets/scenes/pho-hoa.jpg',
     // Panorama hoàng hôn 2736×912: quán trà bên trái, phố chợ ở giữa,
@@ -48,6 +49,7 @@ export const SCENES = {
   },
   'quan-tra': {
     id: 'quan-tra',
+    life: { walkers: 1 },
     name: 'Quán trà',
     image: './assets/scenes/quan-tra.jpg',
     // Quán trà: quầy pha trà bên phải, bàn trà ở giữa và bên trái.
@@ -59,6 +61,7 @@ export const SCENES = {
   },
   'quan-mi': {
     id: 'quan-mi',
+    life: { walkers: 1 },
     name: 'Quán mì',
     image: './assets/scenes/quan-mi.jpg',
     // Quán mì: nồi mì bốc hơi ở giữa-trái, phố đá bên phải.
@@ -71,6 +74,7 @@ export const SCENES = {
   // Đợt 2 (vòng 2) — 3 quán Phố Hoa mới: Hiệu thuốc, Khách điếm, Tiệm bách hoá.
   'hieu-thuoc': {
     id: 'hieu-thuoc',
+    life: { walkers: 1 },
     name: 'Hiệu thuốc',
     image: './assets/scenes/hieu-thuoc.jpg',
     // Hiệu thuốc: tủ ngăn kéo thuốc bên trái, quầy + cân đồng + cối giã ở dưới.
@@ -82,6 +86,7 @@ export const SCENES = {
   },
   'khach-diem': {
     id: 'khach-diem',
+    life: { walkers: 1 },
     name: 'Khách điếm',
     image: './assets/scenes/khach-diem.jpg',
     // Khách điếm: quầy lễ tân + bàn tính bên trái, cầu thang gỗ bên phải.
@@ -93,6 +98,7 @@ export const SCENES = {
   },
   'tiem-bach-hoa': {
     id: 'tiem-bach-hoa',
+    life: { walkers: 1 },
     name: 'Tiệm bách hoá',
     image: './assets/scenes/tiem-bach-hoa.jpg',
     // Tiệm bách hoá: kệ vải + quạt + lọ gốm, quầy + cân đồng bên phải.
@@ -105,6 +111,7 @@ export const SCENES = {
   // Đợt 3 (vòng 2) — Hí viện: sân khấu nhỏ với rèm đỏ, đèn lồng, phông núi.
   'hi-vien': {
     id: 'hi-vien',
+    life: { walkers: 2 },
     name: 'Hí viện',
     image: './assets/scenes/hi-vien.jpg',
     hotspots: [
@@ -115,6 +122,7 @@ export const SCENES = {
   },
   'cong-truong': {
     id: 'cong-truong',
+    life: { walkers: 2 },
     name: 'Cổng trường',
     image: './assets/scenes/cong-truong.jpg',
     hotspots: [
@@ -129,6 +137,7 @@ export const SCENES = {
   },
   'lop-hoc': {
     id: 'lop-hoc',
+    life: { walkers: 2 },
     name: 'Lớp học',
     image: './assets/scenes/lop-hoc.jpg',
     hotspots: [
@@ -148,6 +157,7 @@ export const SCENES = {
   },
   'truong-thi': {
     id: 'truong-thi',
+    life: { walkers: 2 },
     name: 'Trường thi',
     image: './assets/scenes/truong-thi.jpg',
     hotspots: [
@@ -160,6 +170,7 @@ export const SCENES = {
   },
   'san-doc-sach': {
     id: 'san-doc-sach',
+    life: { walkers: 2 },
     name: 'Sân đọc sách',
     image: './assets/scenes/san-doc-sach.jpg',
     // Sân đọc sách: cây cổ thụ ở giữa, chiếu ngồi + bàn thấp xếp hàng,
