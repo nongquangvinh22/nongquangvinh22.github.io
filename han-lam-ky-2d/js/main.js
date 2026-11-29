@@ -17,7 +17,7 @@ import {
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
 import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js';
-import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129c';
+import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129f';
 
 // ---------------------------------------------------------------------------
 // Trạng thái + DOM

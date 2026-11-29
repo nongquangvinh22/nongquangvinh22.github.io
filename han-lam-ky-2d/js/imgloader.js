@@ -16,7 +16,10 @@ export const PORTRAIT_FILES = {
   seller: './assets/portraits/co-ban-banh.jpg',
   noodleOwner: './assets/portraits/anh-mi.jpg',
   examiner: './assets/portraits/quan-chu-khao.jpg',
-  courier: './assets/portraits/anh-dua-thu.jpg'
+  courier: './assets/portraits/anh-dua-thu.jpg',
+  herbalist: './assets/portraits/ong-lang.jpg',
+  innkeeper: './assets/portraits/co-chu-tro.jpg',
+  shopkeeper: './assets/portraits/chi-hang-tap.jpg'
 };
 
 // Blob URL sau khi giải mã .b64 (hoặc .jpg gốc nếu .b64 không tải được).

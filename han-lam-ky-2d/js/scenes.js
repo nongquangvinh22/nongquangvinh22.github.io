@@ -16,12 +16,15 @@ export const PORTRAIT_FALLBACK = {
   noodleOwner: { char: '面', color: '#b06a2e' },
   courier: { char: '信', color: '#4a6b8a' },
   examiner: { char: '考', color: '#7a2e2e' },
+  herbalist: { char: '药', color: '#7a5a2e' },
+  innkeeper: { char: '房', color: '#8a4a3a' },
+  shopkeeper: { char: '衣', color: '#4a6b8a' },
   student1: { char: '安', color: '#6b7a3a' },
   student2: { char: '平', color: '#8a6b3a' },
   student3: { char: '强', color: '#3a6b7a' }
 };
 
-export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
+export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'hieu-thuoc', 'khach-diem', 'tiem-bach-hoa', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
 
 export const SCENES = {
   'pho-hoa': {
@@ -34,6 +37,9 @@ export const SCENES = {
       { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'goto', scene: 'quan-tra' },
       { id: 'seller', x: 0.84, y: 0.86, label: '🍎 Cô Bán Bánh', kind: 'npc', npc: 'seller' },
       { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'goto', scene: 'quan-mi' },
+      { id: 'pharmacy', x: 0.28, y: 0.88, label: '💊 Hiệu thuốc', kind: 'goto', scene: 'hieu-thuoc' },
+      { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
+      { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
       { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
     ],
@@ -58,6 +64,40 @@ export const SCENES = {
     hotspots: [
       { id: 'noodleOwner', x: 0.35, y: 0.55, label: '🍜 Anh Mì', kind: 'npc', npc: 'noodleOwner' },
       { id: 'back', x: 0.88, y: 0.88, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  // Đợt 2 (vòng 2) — 3 quán Phố Hoa mới: Hiệu thuốc, Khách điếm, Tiệm bách hoá.
+  'hieu-thuoc': {
+    id: 'hieu-thuoc',
+    name: 'Hiệu thuốc',
+    image: './assets/scenes/hieu-thuoc.jpg',
+    // Hiệu thuốc: tủ ngăn kéo thuốc bên trái, quầy + cân đồng + cối giã ở dưới.
+    hotspots: [
+      { id: 'herbalist', x: 0.72, y: 0.62, label: '💊 Ông Lang', kind: 'npc', npc: 'herbalist' },
+      { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  'khach-diem': {
+    id: 'khach-diem',
+    name: 'Khách điếm',
+    image: './assets/scenes/khach-diem.jpg',
+    // Khách điếm: quầy lễ tân + bàn tính bên trái, cầu thang gỗ bên phải.
+    hotspots: [
+      { id: 'innkeeper', x: 0.30, y: 0.60, label: '🏮 Cô Chủ Trọ', kind: 'npc', npc: 'innkeeper' },
+      { id: 'back', x: 0.92, y: 0.88, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    labels: []
+  },
+  'tiem-bach-hoa': {
+    id: 'tiem-bach-hoa',
+    name: 'Tiệm bách hoá',
+    image: './assets/scenes/tiem-bach-hoa.jpg',
+    // Tiệm bách hoá: kệ vải + quạt + lọ gốm, quầy + cân đồng bên phải.
+    hotspots: [
+      { id: 'shopkeeper', x: 0.70, y: 0.60, label: '🛍️ Chị Hàng Tạp', kind: 'npc', npc: 'shopkeeper' },
+      { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
     ],
     labels: []
   },

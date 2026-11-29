@@ -342,6 +342,42 @@ export const ORDER_SHOPS = [
       { id: 'beef-noodles', hanzi: '牛肉面', pinyin: 'niúròu miàn', meaning: 'mì bò' },
       { id: 'egg-noodles', hanzi: '鸡蛋面', pinyin: 'jīdàn miàn', meaning: 'mì trứng' }
     ]
+  },
+  {
+    shopId: 'pharmacy', npcId: 'herbalist', shopName: 'Hiệu thuốc',
+    npcName: 'Ông Lang',
+    askHanzi: '你要买什么药？', askPinyin: 'Nǐ yào mǎi shénme yào?',
+    askMeaning: 'Bạn muốn mua thuốc gì?',
+    measure: { hanzi: '盒', pinyin: 'hé', onePinyin: 'yì hé', servingVi: 'hộp ' },
+    items: [
+      { id: 'cold-medicine', hanzi: '感冒药', pinyin: 'gǎnmào yào', meaning: 'thuốc cảm' },
+      { id: 'headache-medicine', hanzi: '头疼药', pinyin: 'tóuténg yào', meaning: 'thuốc đau đầu' },
+      { id: 'cough-medicine', hanzi: '咳嗽药', pinyin: 'késou yào', meaning: 'thuốc ho' }
+    ]
+  },
+  {
+    shopId: 'inn', npcId: 'innkeeper', shopName: 'Khách điếm',
+    npcName: 'Cô Chủ Trọ',
+    askHanzi: '你要住几号房？', askPinyin: 'Nǐ yào zhù jǐ hào fáng?',
+    askMeaning: 'Bạn muốn ở phòng số mấy?',
+    measure: { hanzi: '间', pinyin: 'jiān', onePinyin: 'yì jiān', servingVi: 'phòng ' },
+    items: [
+      { id: 'room-201', hanzi: '二零一号房', pinyin: 'èr líng yī hào fáng', meaning: 'phòng số 201' },
+      { id: 'room-102', hanzi: '一零二号房', pinyin: 'yī líng èr hào fáng', meaning: 'phòng số 102' },
+      { id: 'room-305', hanzi: '三零五号房', pinyin: 'sān líng wǔ hào fáng', meaning: 'phòng số 305' }
+    ]
+  },
+  {
+    shopId: 'store', npcId: 'shopkeeper', shopName: 'Tiệm bách hoá',
+    npcName: 'Chị Hàng Tạp',
+    askHanzi: '你要买什么？', askPinyin: 'Nǐ yào mǎi shénme?',
+    askMeaning: 'Bạn muốn mua gì?',
+    measure: { hanzi: '件', pinyin: 'jiàn', onePinyin: 'yí jiàn', servingVi: 'cái ' },
+    items: [
+      { id: 'clothes', hanzi: '衣服', pinyin: 'yīfu', meaning: 'quần áo' },
+      { id: 'shirt', hanzi: '衬衫', pinyin: 'chènshān', meaning: 'áo sơ mi' },
+      { id: 'sweater', hanzi: '毛衣', pinyin: 'máoyī', meaning: 'áo len' }
+    ]
   }
 ];
 
@@ -383,6 +419,26 @@ export const NPCS = {
     npcName: 'Anh chủ quán mì',
     greetingNew: 'Mì nóng hổi đây! Muốn ăn mì thì gọi món bằng tiếng Trung nhé: “你要吃什么面？” — Bạn muốn ăn mì gì?',
     greetingDone: 'Ăn mì xong lại ghé nhé! Gọi món bằng tiếng Trung càng ngày càng thạo rồi đấy.',
+    hint: 'Chọn câu gọi món đúng bằng tiếng Trung — chú ý thứ tự từ và nói cho lễ phép (có 谢谢).'
+  },
+  // Đợt 2 (vòng 2) — 3 chủ quán mới ở Phố Hoa. Hội thoại gọi món thật
+  // do getOrderDialogue() tạo ra từ ORDER_SHOPS.
+  herbalist: {
+    npcName: 'Ông Lang',
+    greetingNew: 'Vào hiệu thuốc của ông đây! Muốn mua thuốc thì nói bằng tiếng Trung nhé: “你要买什么药？” — Bạn muốn mua thuốc gì? Uống thuốc phải đúng bệnh, nói sai tên thuốc là ông không bán đâu đấy.',
+    greetingDone: 'Thuốc đắng dã tật — uống đúng thuốc thì mau khỏi. Lần sau ốm lại ghé nhé, nhưng học trò ngoan thì ít ốm lắm!',
+    hint: 'Chọn câu gọi món đúng bằng tiếng Trung — chú ý thứ tự từ và nói cho lễ phép (có 谢谢).'
+  },
+  innkeeper: {
+    npcName: 'Cô Chủ Trọ',
+    greetingNew: 'Mời vào khách điếm! Muốn thuê phòng thì nói bằng tiếng Trung nhé: “你要住几号房？” — Bạn muốn ở phòng số mấy? Số phòng đọc từng chữ số một, đừng đọc nhầm nhé.',
+    greetingDone: 'Phòng đã chuẩn bị xong, chăn ấm đệm êm. Ngủ ngon nhé, mai dậy sớm học bài!',
+    hint: 'Chọn câu gọi món đúng bằng tiếng Trung — chú ý thứ tự từ và nói cho lễ phép (có 谢谢).'
+  },
+  shopkeeper: {
+    npcName: 'Chị Hàng Tạp',
+    greetingNew: 'Vào tiệm của chị đây! Muốn mua gì thì nói bằng tiếng Trung nhé: “你要买什么？” — Bạn muốn mua gì? Đồ trong tiệm nhiều lắm, cứ từ từ mà chọn.',
+    greetingDone: 'Cảm ơn em! Mua đồ ở tiệm chị thì lần sau lại ghé nhé — chị bán rẻ cho học trò ngoan.',
     hint: 'Chọn câu gọi món đúng bằng tiếng Trung — chú ý thứ tự từ và nói cho lễ phép (có 谢谢).'
   },
   courier: {
@@ -571,6 +627,21 @@ export const ORDER_REACTIONS = {
     grammar: 'Cô Bán Bánh nghiêng đầu: "Hả? Cháu nói gì cơ, cô nghe chưa rõ..."',
     offtopic: 'Cô Bán Bánh cười: "Đi học thì ra cổng trường, còn đây là sạp hoa quả của cô!"',
     rude: 'Cô Bán Bánh chống nạnh: "Cháu nói như ra lệnh thế, táo ngon cũng hóa dở đấy nhé!"'
+  },
+  pharmacy: {
+    grammar: 'Ông Lang nhíu mày, gõ gõ cái cân đồng: "Ừm? Trò nói gì cơ, ông nghe chưa rõ..."',
+    offtopic: 'Ông Lang bật cười: "Đi học thì ra cổng trường, còn đây là hiệu thuốc của ông!"',
+    rude: 'Ông Lang vuốt râu, lắc đầu: "Trò này nói như ra lệnh — thuốc tốt cũng mất hay."'
+  },
+  inn: {
+    grammar: 'Cô Chủ Trọ nghiêng đầu, tay vẫn cầm chìa khóa: "Hả? Cháu nói gì cơ, cô nghe chưa rõ..."',
+    offtopic: 'Cô Chủ Trọ cười: "Đi học thì ra cổng trường, còn đây là khách điếm của cô!"',
+    rude: 'Cô Chủ Trọ chống nạnh: "Cháu nói như ra lệnh thế, phòng đẹp cũng hóa dở đấy nhé!"'
+  },
+  store: {
+    grammar: 'Chị Hàng Tạp ngơ ngác, tay vẫn cầm thước vải: "Hả? Em nói lại xem nào, chị nghe chưa ra..."',
+    offtopic: 'Chị Hàng Tạp cười xòa: "Đi học thì đi thẳng ra cổng, còn muốn mua đồ thì vào đây!"',
+    rude: 'Chị Hàng Tạp nhăn mặt: "Này, mua đồ thì phải có đầu có đuôi chứ — nói như ra lệnh ai mà bán?"'
   }
 };
 
