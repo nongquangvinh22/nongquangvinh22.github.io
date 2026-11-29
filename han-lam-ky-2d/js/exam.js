@@ -175,10 +175,30 @@ export function vocabHanziQuestion(word) {
   };
 }
 
+// Câu hỏi nghe: "Nghe và chọn chữ Hán đúng" — phát âm bằng SpeechSynthesis
+// (main.js vẽ nút 🔊 cho câu có q.listen; không có giọng thì hiện gợi ý Pinyin).
+export function vocabListenQuestion(word) {
+  const distractors = shuffleArray(VOCAB_HSK1.filter((v) => v.hanzi !== word.hanzi))
+    .slice(0, 3)
+    .map((v) => v.hanzi);
+  const options = shuffleArray([word.hanzi, ...distractors]);
+  return {
+    question: '🔊 Nghe và chọn chữ Hán đúng (bấm nút Nghe để phát âm).',
+    options,
+    correctIndex: options.indexOf(word.hanzi),
+    explain: 'Từ vừa nghe là ' + word.hanzi + ' (' + word.pinyin + ') — “' + word.meaning + '”. Ví dụ: ' + word.exampleHanzi + ' (' + word.examplePinyin + ') — ' + word.exampleMeaning,
+    source: 'Từ vựng HSK 1 (' + HSK_VERSION + ')',
+    sourceHanzi: word.hanzi,
+    listen: true,
+    listenText: word.hanzi,
+    listenHint: word.pinyin
+  };
+}
+
 export function buildQuickQuiz(state) {
   void state;
   const words = shuffleArray(VOCAB_HSK1).slice(0, EXAM_TOTAL_QUESTIONS);
-  const makers = [vocabMeaningQuestion, vocabPinyinQuestion, vocabHanziQuestion];
+  const makers = [vocabMeaningQuestion, vocabPinyinQuestion, vocabHanziQuestion, vocabListenQuestion];
   const questions = words.map((word, i) => makers[i % makers.length](word));
   return { questions, total: questions.length, passMark: EXAM_PASS_MARK };
 }

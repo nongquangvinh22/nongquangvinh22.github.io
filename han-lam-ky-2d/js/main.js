@@ -7,8 +7,8 @@
 // answerOrder / openCalligraphy / buildExam / gradeExam — chỉ thay lớp
 // di chuyển 3D bằng chuyển cảnh 2D.
 
-import { RANKS, EXAM_TOTAL_QUESTIONS, EXAM_PASS_MARK, LECTURES, STORIES, CLASSICAL_PASSAGES, PEN_NAME_FIRST, PEN_NAME_SECOND } from './data.js';
-import { loadSave, saveGame, getRank, awardStamp, todayKey } from './save.js';
+import { RANKS, EXAM_TOTAL_QUESTIONS, EXAM_PASS_MARK, LECTURES, STORIES, CLASSICAL_PASSAGES, PEN_NAME_FIRST, PEN_NAME_SECOND, LISTEN_TONE, LISTEN_DIALOGUES, LISTEN_DICTATION, GRAMMAR_BOOKS, LESSON_HOMEWORK, CLASS_SCHEDULE } from './data.js';
+import { loadSave, saveGame, getRank, awardStamp, todayKey, assignHomework, markHomeworkDone } from './save.js';
 import {
   getDialogue, completeOrder, recordWrongAnswer, speakChinese, speakTone,
   renderStudyBook, updateHUD, showToast, orderWrongReaction,
@@ -35,6 +35,49 @@ let pomoState = null; // { mode: 'focus'|'break', remaining: giây, running: boo
 // Âm nền Sân đọc sách (Web Audio, tạo tiếng mưa/gió bằng nhiễu — không file nhạc).
 let audioCtx = null;
 let ambientNodes = null;
+// Nhắc giờ học (đợt nâng cấp vòng 2): khóa "loại:ngày:giờ" đã báo trong phiên.
+let reminderFired = new Set();
+
+function nextSessionToday(cls, now) {
+  for (const pair of cls.sessions) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), pair[0], pair[1], 0, 0);
+    if (t.getTime() > now.getTime()) return t;
+  }
+  return null;
+}
+
+// Kiểm tra nhắc nhở mỗi 30 giây: lớp học hoặc đề ngắn mở trong 5 phút nữa
+// thì báo bằng thông báo trong trang (không phải push/email).
+function checkReminders() {
+  if (!started) return;
+  const now = new Date();
+  const today = todayKey(now);
+  const reminders = state.reminders && typeof state.reminders === 'object' ? state.reminders : {};
+  const soon = (t) => {
+    const diffMin = (t.getTime() - now.getTime()) / 60000;
+    return diffMin > 0 && diffMin <= 5;
+  };
+  for (const cls of CLASS_SCHEDULE) {
+    if (!reminders[cls.id]) continue;
+    const t = nextSessionToday(cls, now);
+    if (!t) continue;
+    const key = 'class:' + cls.id + ':' + today + ':' + t.getHours() + ':' + t.getMinutes();
+    if (soon(t) && !reminderFired.has(key)) {
+      reminderFired.add(key);
+      showToast('🔔 Lớp ' + cls.name + ' sắp vào học (5 phút nữa)! Vào lớp học gặp thầy nhé.');
+    }
+  }
+  if (reminders.quickquiz) {
+    const win = quickQuizWindow(now);
+    if (!win.open && win.minutesUntil > 0 && win.minutesUntil <= 5) {
+      const key = 'quiz:' + today + ':' + win.nextHour.getHours();
+      if (!reminderFired.has(key)) {
+        reminderFired.add(key);
+        showToast('🔔 Đề ngắn đầu giờ mở lúc ' + String(win.nextHour.getHours()).padStart(2, '0') + ':00 (5 phút nữa)! Ghé trường thi nhé.');
+      }
+    }
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 const sceneEl = $('scene');
@@ -349,7 +392,20 @@ function answerQuiz(btn, idx) {
       state.currentQuest = null;
       saveGame(state);
       updateHUD(state);
-      if (q.id && q.id.startsWith('lesson-')) awardStampToast('lesson', 'Bài vỡ lòng');
+      // Bài vỡ lòng xong: ghi dấu + giao bài về nhà (đợt nâng cấp vòng 2).
+      if (q.id && q.id.startsWith('lesson-')) {
+        awardStampToast('lesson', 'Bài vỡ lòng');
+        const added = assignHomework(state, LESSON_HOMEWORK[q.id] || []);
+        const note = ' 📝 Bài ghi hôm nay: ' + q.title + ' — ' + (q.hanzi || '') + ' (' + (q.pinyin || '') + '): ' + (q.meaning || '') +
+          (added.length > 0
+            ? ' Bài về nhà: viết chữ ' + added.join(', ') + ' trong hôm nay (xem Sổ học tập).'
+            : ' Bài về nhà hôm nay đã giao trước đó — xem Sổ học tập.');
+        $('dialogue-question').textContent =
+          '✓ Trả lời đúng! +' + q.xp + ' XP — Cấp bậc hiện tại: ' + getRank(state).name + note;
+        showToast('Hoàn thành nhiệm vụ: ' + q.title + ' (+' + q.xp + ' XP)');
+        updateBlackboardForSchedule();
+        return;
+      }
     }
     $('dialogue-question').textContent =
       '✓ Trả lời đúng! +' + q.xp + ' XP — Cấp bậc hiện tại: ' + getRank(state).name;
@@ -565,12 +621,46 @@ function lectureFor(now) {
   return { lecture: LECTURES[idx], index: idx, nextAt: next };
 }
 
-function openLecture() {
-  const { lecture, nextAt } = lectureFor(new Date());
+// --- Danh mục nghe lại giờ giảng (đợt nâng cấp vòng 2) ---
+function openLectureList() {
   const body = $('feature-body');
-  const nextClock = String(nextAt.getHours()).padStart(2, '0') + ':' + String(nextAt.getMinutes()).padStart(2, '0');
-  body.innerHTML = '<h2>🎓 Giờ giảng — một chữ, một buổi</h2>' +
-    '<p>Thầy giảng một chữ mỗi 15 phút, cả trường cùng nghe. Chữ giảng lúc này:</p>' +
+  let html = '<h2>📜 Nghe lại giờ giảng</h2>' +
+    '<p>Đủ 16 bài giảng — mỗi bài một chữ, có nguồn gốc, trích cổ văn và lời thầy nhắc. Nghe lại bất cứ lúc nào; nghe lại không tính dấu son mới (dấu son chỉ tính khi nghe bài giảng lúc này).</p>';
+  LECTURES.forEach((lec, i) => {
+    html += '<div class="lecture-list-item"><span class="lecture-list-char">' + escapeHtml(lec.hanzi) + '</span>' +
+      '<span>' + escapeHtml(lec.pinyin) + ' — ' + escapeHtml(lec.meaning) + '</span>' +
+      '<button type="button" class="lecture-replay" data-i="' + i + '">🔊 Nghe lại</button></div>';
+  });
+  body.innerHTML = html;
+  body.querySelectorAll('.lecture-replay').forEach((b) => b.addEventListener('click', () => openLecture(parseInt(b.dataset.i, 10))));
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  const liveBtn = document.createElement('button');
+  liveBtn.type = 'button';
+  liveBtn.textContent = '🎓 Nghe giảng lúc này';
+  liveBtn.addEventListener('click', () => openLecture());
+  actions.appendChild(liveBtn);
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openLecture(index) {
+  // index là số → chế độ nghe lại (không tính dấu son, không có nút ghi dấu);
+  // không có index → bài giảng theo giờ thật lúc này.
+  const isReplay = typeof index === 'number' && Number.isFinite(index);
+  const live = lectureFor(new Date());
+  const lecture = isReplay
+    ? LECTURES[((Math.floor(index) % LECTURES.length) + LECTURES.length) % LECTURES.length]
+    : live.lecture;
+  const body = $('feature-body');
+  const nextClock = live.nextAt
+    ? String(live.nextAt.getHours()).padStart(2, '0') + ':' + String(live.nextAt.getMinutes()).padStart(2, '0')
+    : '';
+  body.innerHTML = '<h2>🎓 ' + (isReplay ? 'Nghe lại giờ giảng' : 'Giờ giảng — một chữ, một buổi') + '</h2>' +
+    '<p>' + (isReplay
+      ? 'Nghe lại bài giảng đã qua — nghe lại không tính dấu son mới.'
+      : 'Thầy giảng một chữ mỗi 15 phút, cả trường cùng nghe. Chữ giảng lúc này:') + '</p>' +
     '<p class="lecture-char">' + escapeHtml(lecture.hanzi) + '</p>' +
     '<p class="lecture-pinyin">' + escapeHtml(lecture.pinyin) + ' — ' + escapeHtml(lecture.meaning) + '</p>' +
     '<p><strong>Nguồn gốc:</strong> ' + escapeHtml(lecture.origin) + '</p>' +
@@ -578,7 +668,7 @@ function openLecture() {
     '<p>' + escapeHtml(lecture.quote.pinyin) + '</p>' +
     '<p>' + escapeHtml(lecture.quote.vi) + ' — <em>' + escapeHtml(lecture.quote.source) + '</em></p></div>' +
     '<p><strong>Thầy nhắc:</strong> ' + escapeHtml(lecture.tip) + '</p>' +
-    '<p class="lecture-next">Chữ giảng tiếp theo lúc ' + nextClock + '.</p>';
+    (isReplay ? '' : '<p class="lecture-next">Chữ giảng tiếp theo lúc ' + nextClock + '.</p>');
   const actions = document.createElement('div');
   actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:flex-end;';
   const listenBtn = document.createElement('button');
@@ -592,16 +682,34 @@ function openLecture() {
     $('feature-panel').classList.add('hidden');
     openCalligraphyPanel(lecture.hanzi);
   });
-  const stampBtn = document.createElement('button');
-  stampBtn.type = 'button';
-  stampBtn.textContent = '🔴 Đã nghe giảng — ghi dấu';
-  stampBtn.addEventListener('click', () => {
-    awardStampToast('lecture', 'Nghe giảng');
-    $('feature-panel').classList.add('hidden');
-  });
   actions.appendChild(listenBtn);
   actions.appendChild(writeBtn);
-  actions.appendChild(stampBtn);
+  if (isReplay) {
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.textContent = '← Về danh sách bài giảng';
+    backBtn.addEventListener('click', openLectureList);
+    const liveBtn = document.createElement('button');
+    liveBtn.type = 'button';
+    liveBtn.textContent = '🎓 Nghe giảng lúc này';
+    liveBtn.addEventListener('click', () => openLecture());
+    actions.appendChild(backBtn);
+    actions.appendChild(liveBtn);
+  } else {
+    const stampBtn = document.createElement('button');
+    stampBtn.type = 'button';
+    stampBtn.textContent = '🔴 Đã nghe giảng — ghi dấu';
+    stampBtn.addEventListener('click', () => {
+      awardStampToast('lecture', 'Nghe giảng');
+      $('feature-panel').classList.add('hidden');
+    });
+    const listBtn = document.createElement('button');
+    listBtn.type = 'button';
+    listBtn.textContent = '📜 Nghe lại các bài giảng';
+    listBtn.addEventListener('click', openLectureList);
+    actions.appendChild(stampBtn);
+    actions.appendChild(listBtn);
+  }
   actions.appendChild(featureCloseBtn('Đóng (Esc)'));
   body.appendChild(actions);
   openFeature();
@@ -634,6 +742,23 @@ function openQuickQuiz() {
     qEl.className = 'exam-q';
     qEl.textContent = 'Câu ' + (qi + 1) + ': ' + q.question;
     body.appendChild(qEl);
+    // Câu nghe (đợt nâng cấp vòng 2): nút phát âm; máy không có giọng thì hiện gợi ý Pinyin.
+    if (q.listen) {
+      const listenRow = document.createElement('p');
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.textContent = '🔊 Nghe';
+      listenBtn.addEventListener('click', () => {
+        try { speakChinese(q.listenText); } catch (_err) { /* bỏ qua */ }
+      });
+      listenRow.appendChild(listenBtn);
+      if (typeof window === 'undefined' || !window.speechSynthesis) {
+        const hint = document.createElement('span');
+        hint.textContent = ' (Máy này không phát được âm — gợi ý: từ này đọc là “' + q.listenHint + '”.)';
+        listenRow.appendChild(hint);
+      }
+      body.appendChild(listenRow);
+    }
     const optsEl = document.createElement('div');
     optsEl.className = 'exam-opts';
     q.options.forEach((opt, oi) => {
@@ -697,6 +822,423 @@ function renderQuickQuizResult(grade) {
   actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
   actions.appendChild(featureCloseBtn('Đóng (Esc)'));
   body.appendChild(actions);
+}
+
+// ---------------------------------------------------------------------------
+// Góc nghe (đợt nâng cấp vòng 2): thanh điệu / hội thoại / nghe chép.
+// ---------------------------------------------------------------------------
+function listeningBackBtn() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'secondary';
+  btn.textContent = '← Về Góc nghe';
+  btn.addEventListener('click', openListeningMenu);
+  return btn;
+}
+
+function openListening(mode) {
+  if (mode === 'dialogue') return openListenDialogueMenu();
+  if (mode === 'dictation') return openListenDictation();
+  return openListenTone();
+}
+
+function openListeningMenu() {
+  const body = $('feature-body');
+  body.innerHTML = '<h2>🎧 Góc nghe</h2>' +
+    '<p>Luyện tai nghe tiếng Trung. Làm xong một dạng nghe được 1 dấu son/ngày (tính chung cho cả Góc nghe).</p>' +
+    '<p><button type="button" id="btn-listen-tone">🎵 Nghe thanh điệu (6 câu)</button></p>' +
+    '<p><button type="button" id="btn-listen-dialogue">💬 Nghe hội thoại (3 bài)</button></p>' +
+    '<p><button type="button" id="btn-listen-dictation">✏️ Nghe chép (4 câu)</button></p>' +
+    '<p>Âm thanh phát bằng giọng đọc của máy. Nếu máy không phát được âm, mỗi câu nghe đều có gợi ý Pinyin.</p>';
+  $('btn-listen-tone').addEventListener('click', openListenTone);
+  $('btn-listen-dialogue').addEventListener('click', openListenDialogueMenu);
+  $('btn-listen-dictation').addEventListener('click', openListenDictation);
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openListenTone() {
+  const body = $('feature-body');
+  let score = 0;
+  let answered = 0;
+  const total = LISTEN_TONE.length;
+  body.innerHTML = '<h2>🎵 Nghe thanh điệu</h2>' +
+    '<p>Nghe một âm tiết rồi chọn đúng thanh. Bấm 🔊 để nghe lại bao nhiêu lần cũng được.</p>';
+  LISTEN_TONE.forEach((item, qi) => {
+    const qEl = document.createElement('p');
+    qEl.className = 'exam-q';
+    qEl.textContent = 'Câu ' + (qi + 1) + ': âm này là thanh mấy?';
+    body.appendChild(qEl);
+    const row = document.createElement('p');
+    const listenBtn = document.createElement('button');
+    listenBtn.type = 'button';
+    listenBtn.textContent = '🔊 Nghe';
+    listenBtn.addEventListener('click', () => {
+      try { speakTone(item.base, item.tone); } catch (_err) { /* bỏ qua */ }
+    });
+    row.appendChild(listenBtn);
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      const hint = document.createElement('span');
+      hint.textContent = ' (Máy này không phát được âm — gợi ý: ' + item.syllable + '.)';
+      row.appendChild(hint);
+    }
+    body.appendChild(row);
+    const optsEl = document.createElement('div');
+    optsEl.className = 'exam-opts';
+    const toneOptions = ['Thanh 1', 'Thanh 2', 'Thanh 3', 'Thanh 4', 'Thanh nhẹ'];
+    toneOptions.forEach((label, oi) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        [...optsEl.children].forEach((b) => { b.disabled = true; });
+        const correct = (item.tone === 0 && oi === 4) || (item.tone >= 1 && oi === item.tone - 1);
+        btn.classList.add(correct ? 'correct' : 'wrong');
+        if (!correct) optsEl.children[item.tone === 0 ? 4 : item.tone - 1].classList.add('correct');
+        const fb = document.createElement('p');
+        fb.className = correct ? 'exam-result-correct' : 'exam-result-wrong';
+        fb.textContent = (correct ? '✓ Đúng! ' : '✗ Chưa đúng. ') + item.syllable + ' là ' + item.hanzi + ' — ' + item.meaning + '. ' + item.note;
+        optsEl.after(fb);
+        if (correct) score += 1;
+        answered += 1;
+        if (answered >= total) {
+          const done = document.createElement('p');
+          done.style.cssText = 'margin-top:12px;';
+          const finishBtn = document.createElement('button');
+          finishBtn.type = 'button';
+          finishBtn.textContent = '🎧 Nghe xong (+' + (score * 2) + ' XP)';
+          finishBtn.addEventListener('click', () => {
+            state.xp += score * 2;
+            saveGame(state);
+            updateHUD(state);
+            awardStampToast('listening', 'Góc nghe');
+            showToast('Nghe thanh điệu: đúng ' + score + '/' + total + ' câu (+' + (score * 2) + ' XP).');
+            $('feature-panel').classList.add('hidden');
+          });
+          done.appendChild(finishBtn);
+          body.appendChild(done);
+        }
+      });
+      optsEl.appendChild(btn);
+    });
+    body.appendChild(optsEl);
+  });
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  actions.appendChild(listeningBackBtn());
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openListenDialogueMenu() {
+  const body = $('feature-body');
+  let html = '<h2>💬 Nghe hội thoại</h2>' +
+    '<p>Chọn một bài hội thoại. Khi đang nghe, chữ bị ẩn để tai làm việc — bấm "Xem chữ" để hiện bản ghi, rồi trả lời 3 câu hỏi hiểu nội dung.</p>';
+  LISTEN_DIALOGUES.forEach((d) => {
+    html += '<p><button type="button" class="listen-dialogue-btn" data-id="' + escapeHtml(d.id) + '">💬 ' + escapeHtml(d.title) + ' — ' + escapeHtml(d.titleVi) + ' (' + escapeHtml(d.level) + ', ' + d.lines.length + ' câu)</button></p>';
+  });
+  body.innerHTML = html;
+  body.querySelectorAll('.listen-dialogue-btn').forEach((b) => b.addEventListener('click', () => openListenDialogueOne(b.dataset.id)));
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  actions.appendChild(listeningBackBtn());
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openListenDialogueOne(id) {
+  const d = LISTEN_DIALOGUES.find((x) => x.id === id) || LISTEN_DIALOGUES[0];
+  const body = $('feature-body');
+  let html = '<h2>💬 ' + escapeHtml(d.title) + ' — ' + escapeHtml(d.titleVi) + '</h2>' +
+    '<p>' + escapeHtml(d.level) + ' · ' + d.lines.length + ' câu thoại. Bấm 🔊 để nghe từng câu.</p>' +
+    '<p><button type="button" id="btn-show-script">👁 Xem chữ (hiện bản ghi)</button></p>';
+  d.lines.forEach((line, i) => {
+    html += '<div class="story-sent listen-line" data-i="' + i + '">' +
+      '<p><strong>' + escapeHtml(line.who) + ':</strong> <button type="button" class="listen-line-play" data-i="' + i + '">🔊 Nghe</button></p>' +
+      '<div class="listen-script hidden">' +
+      '<p class="story-hanzi">' + escapeHtml(line.hanzi) + '</p>' +
+      '<p class="story-pinyin">' + escapeHtml(line.pinyin) + '</p>' +
+      '<p class="story-vi">' + escapeHtml(line.vi) + '</p></div></div>';
+  });
+  html += '<p style="margin-top:12px;"><button type="button" id="btn-listen-quiz">📝 Làm bài kiểm tra</button></p><div id="listen-quiz"></div>';
+  body.innerHTML = html;
+  body.querySelectorAll('.listen-line-play').forEach((b) => b.addEventListener('click', () => {
+    const line = d.lines[parseInt(b.dataset.i, 10)];
+    if (line) speak(line.hanzi);
+  }));
+  $('btn-show-script').addEventListener('click', (e) => {
+    const scripts = body.querySelectorAll('.listen-script');
+    const anyHidden = [...scripts].some((el) => el.classList.contains('hidden'));
+    scripts.forEach((el) => el.classList.toggle('hidden', !anyHidden));
+    e.target.textContent = anyHidden ? '🙈 Ẩn chữ' : '👁 Xem chữ (hiện bản ghi)';
+  });
+  $('btn-listen-quiz').addEventListener('click', () => renderListenQuiz(d));
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'secondary';
+  backBtn.textContent = '← Chọn bài khác';
+  backBtn.addEventListener('click', openListenDialogueMenu);
+  actions.appendChild(backBtn);
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function renderListenQuiz(d) {
+  const wrap = $('listen-quiz');
+  if (!wrap) return;
+  let answered = 0;
+  const total = d.questions.length;
+  wrap.innerHTML = '<h3>Câu hỏi hiểu nội dung</h3>';
+  d.questions.forEach((q, qi) => {
+    const qEl = document.createElement('p');
+    qEl.className = 'exam-q';
+    qEl.textContent = 'Câu ' + (qi + 1) + ': ' + q.question;
+    wrap.appendChild(qEl);
+    const optsEl = document.createElement('div');
+    optsEl.className = 'exam-opts';
+    q.options.forEach((opt, oi) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        [...optsEl.children].forEach((b) => { b.disabled = true; });
+        const correct = oi === q.correctIndex;
+        btn.classList.add(correct ? 'correct' : 'wrong');
+        if (!correct) optsEl.children[q.correctIndex].classList.add('correct');
+        const fb = document.createElement('p');
+        fb.className = correct ? 'exam-result-correct' : 'exam-result-wrong';
+        fb.textContent = (correct ? '✓ Đúng! Bằng chứng trong hội thoại: ' : '✗ Chưa đúng. Bằng chứng trong hội thoại: ') + q.evidence;
+        optsEl.after(fb);
+        answered += 1;
+        if (answered >= total) {
+          const done = document.createElement('p');
+          done.style.cssText = 'margin-top:12px;';
+          const finishBtn = document.createElement('button');
+          finishBtn.type = 'button';
+          finishBtn.textContent = '💬 Nghe xong (+20 XP)';
+          finishBtn.addEventListener('click', () => {
+            const key = 'listen-' + d.id;
+            if (!state.completed.includes(key)) {
+              state.completed.push(key);
+              state.xp += 20;
+              saveGame(state);
+              updateHUD(state);
+              showToast('Nghe xong hội thoại: ' + d.title + ' (+20 XP)');
+            }
+            awardStampToast('listening', 'Góc nghe');
+            $('feature-panel').classList.add('hidden');
+          });
+          done.appendChild(finishBtn);
+          wrap.appendChild(done);
+        }
+      });
+      optsEl.appendChild(btn);
+    });
+    wrap.appendChild(optsEl);
+  });
+}
+
+function openListenDictation() {
+  const body = $('feature-body');
+  let idx = 0;
+  let score = 0;
+  const total = LISTEN_DICTATION.length;
+  function renderOne() {
+    const item = LISTEN_DICTATION[idx];
+    let pool = [...item.words].sort(() => Math.random() - 0.5);
+    let picked = [];
+    body.innerHTML = '<h2>✏️ Nghe chép</h2>' +
+      '<p>Câu ' + (idx + 1) + '/' + total + ': nghe rồi xếp các thẻ từ thành câu đúng.</p>' +
+      '<p><button type="button" id="btn-dict-listen">🔊 Nghe câu</button> ' +
+      '<span id="dict-hint"></span></p>' +
+      '<p class="dict-answer" id="dict-answer">Bấm các thẻ từ theo thứ tự nghe được.</p>' +
+      '<p id="dict-words"></p>' +
+      '<p id="dict-feedback"></p>' +
+      '<p><button type="button" id="btn-dict-check">✅ Kiểm tra</button></p>';
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      $('dict-hint').textContent = '(Máy này không phát được âm — gợi ý Pinyin: ' + item.pinyin + '.)';
+    }
+    const renderChips = () => {
+      const wordsEl = $('dict-words');
+      const answerEl = $('dict-answer');
+      wordsEl.innerHTML = '';
+      pool.forEach((w, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'story-word';
+        b.textContent = w;
+        b.addEventListener('click', () => { picked.push(w); pool.splice(i, 1); renderChips(); });
+        wordsEl.appendChild(b);
+      });
+      answerEl.innerHTML = '';
+      if (picked.length === 0) {
+        answerEl.textContent = 'Bấm các thẻ từ theo thứ tự nghe được.';
+        return;
+      }
+      picked.forEach((w, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'story-word';
+        b.textContent = w;
+        b.addEventListener('click', () => { pool.push(w); picked.splice(i, 1); renderChips(); });
+        answerEl.appendChild(b);
+      });
+    };
+    renderChips();
+    $('btn-dict-listen').addEventListener('click', () => {
+      try { speakChinese(item.hanzi); } catch (_err) { /* bỏ qua */ }
+    });
+    $('btn-dict-check').addEventListener('click', () => {
+      if (picked.length === 0) { showToast('Con chưa xếp từ nào!'); return; }
+      const target = item.hanzi.replace(/。$/, '');
+      const correct = picked.join('') === target;
+      if (correct) score += 1;
+      const fb = $('dict-feedback');
+      fb.className = correct ? 'exam-result-correct' : 'exam-result-wrong';
+      fb.textContent = (correct ? '✓ Đúng rồi! ' : '✗ Chưa đúng. Câu đúng là: ') + item.hanzi + ' (' + item.pinyin + ') — ' + item.vi;
+      const checkBtn = $('btn-dict-check');
+      checkBtn.disabled = true;
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.textContent = idx + 1 >= total ? '✏️ Nghe chép xong (+' + (score * 2) + ' XP)' : 'Câu tiếp theo →';
+      nextBtn.addEventListener('click', () => {
+        if (idx + 1 >= total) {
+          state.xp += score * 2;
+          saveGame(state);
+          updateHUD(state);
+          awardStampToast('listening', 'Góc nghe');
+          showToast('Nghe chép: đúng ' + score + '/' + total + ' câu (+' + (score * 2) + ' XP).');
+          $('feature-panel').classList.add('hidden');
+        } else {
+          idx += 1;
+          renderOne();
+        }
+      });
+      checkBtn.after(nextBtn);
+    });
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+    actions.appendChild(listeningBackBtn());
+    actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+    body.appendChild(actions);
+  }
+  renderOne();
+  openFeature();
+}
+
+// ---------------------------------------------------------------------------
+// Kệ mẫu câu (đợt nâng cấp vòng 2): mỗi quyển một điểm ngữ pháp HSK 1.
+// ---------------------------------------------------------------------------
+function openGrammar() {
+  const body = $('feature-body');
+  const groups = [...new Set(GRAMMAR_BOOKS.map((b) => b.group))];
+  let html = '<h2>📖 Kệ mẫu câu (HSK 1)</h2>' +
+    '<p>Mỗi quyển một điểm ngữ pháp: mẫu câu, hai ví dụ, vài câu luyện. Làm xong một quyển được 1 dấu son/ngày.</p>';
+  groups.forEach((g) => {
+    html += '<h3>' + escapeHtml(g) + '</h3><p>';
+    GRAMMAR_BOOKS.filter((b) => b.group === g).forEach((b) => {
+      html += '<button type="button" class="grammar-btn" data-id="' + escapeHtml(b.id) + '">📖 ' + escapeHtml(b.title) + '</button> ';
+    });
+    html += '</p>';
+  });
+  body.innerHTML = html;
+  body.querySelectorAll('.grammar-btn').forEach((b) => b.addEventListener('click', () => openGrammarBook(b.dataset.id)));
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
+}
+
+function openGrammarBook(id) {
+  const book = GRAMMAR_BOOKS.find((b) => b.id === id) || GRAMMAR_BOOKS[0];
+  const body = $('feature-body');
+  let html = '<h2>📖 ' + escapeHtml(book.title) + '</h2>' +
+    '<p><strong>Mẫu câu:</strong> ' + escapeHtml(book.pattern) + '</p>' +
+    '<p>' + escapeHtml(book.patternVi) + '</p>' +
+    '<h3>Ví dụ</h3>';
+  book.examples.forEach((ex) => {
+    html += '<div class="story-sent"><p class="story-hanzi">' + escapeHtml(ex.hanzi) + '</p>' +
+      '<p class="story-pinyin">' + escapeHtml(ex.pinyin) + '</p>' +
+      '<p class="story-vi">' + escapeHtml(ex.vi) + '</p>' +
+      '<p><button type="button" class="grammar-ex-listen" data-hanzi="' + escapeHtml(ex.hanzi) + '">🔊 Nghe</button></p></div>';
+  });
+  html += '<h3>Câu luyện</h3><div id="grammar-quiz"></div>';
+  body.innerHTML = html;
+  body.querySelectorAll('.grammar-ex-listen').forEach((b) => b.addEventListener('click', () => {
+    try { speakChinese(b.dataset.hanzi); } catch (_err) { /* bỏ qua */ }
+  }));
+  const wrap = $('grammar-quiz');
+  let answered = 0;
+  const total = book.questions.length;
+  book.questions.forEach((q, qi) => {
+    const qEl = document.createElement('p');
+    qEl.className = 'exam-q';
+    qEl.textContent = 'Câu ' + (qi + 1) + ': ' + q.question;
+    wrap.appendChild(qEl);
+    const optsEl = document.createElement('div');
+    optsEl.className = 'exam-opts';
+    q.options.forEach((opt, oi) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        [...optsEl.children].forEach((b) => { b.disabled = true; });
+        const correct = oi === q.correctIndex;
+        btn.classList.add(correct ? 'correct' : 'wrong');
+        if (!correct) optsEl.children[q.correctIndex].classList.add('correct');
+        const fb = document.createElement('p');
+        fb.className = correct ? 'exam-result-correct' : 'exam-result-wrong';
+        fb.textContent = (correct ? '✓ Đúng! ' : '✗ Chưa đúng. ') + (q.explain || '');
+        optsEl.after(fb);
+        answered += 1;
+        if (answered >= total) {
+          const done = document.createElement('p');
+          done.style.cssText = 'margin-top:12px;';
+          const finishBtn = document.createElement('button');
+          finishBtn.type = 'button';
+          finishBtn.textContent = '📖 Làm xong quyển này (+10 XP)';
+          finishBtn.addEventListener('click', () => {
+            const key = 'grammar-' + book.id;
+            if (!state.completed.includes(key)) {
+              state.completed.push(key);
+              state.xp += 10;
+              saveGame(state);
+              updateHUD(state);
+            }
+            awardStampToast('grammar', 'Kệ mẫu câu');
+            $('feature-panel').classList.add('hidden');
+          });
+          done.appendChild(finishBtn);
+          wrap.appendChild(done);
+        }
+      });
+      optsEl.appendChild(btn);
+    });
+    wrap.appendChild(optsEl);
+  });
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px; margin-top:12px; justify-content:flex-end;';
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'secondary';
+  backBtn.textContent = '← Về kệ mẫu câu';
+  backBtn.addEventListener('click', openGrammar);
+  actions.appendChild(backBtn);
+  actions.appendChild(featureCloseBtn('Đóng (Esc)'));
+  body.appendChild(actions);
+  openFeature();
 }
 
 // --- Truyện đọc theo cấp ---
@@ -963,7 +1505,17 @@ function openCalligraphyPanel(initialChar) {
       refreshStudyBook();
       showToast('Luyện chữ +' + xp + ' XP');
     },
-    onPass: () => awardStampToast('calligraphy', 'Luyện chữ'),
+    onPass: (res) => {
+      awardStampToast('calligraphy', 'Luyện chữ');
+      // Bài về nhà: viết đỗ chữ được giao thì +5 XP (đợt nâng cấp vòng 2).
+      if (res && typeof res.hanzi === 'string' && markHomeworkDone(state, res.hanzi)) {
+        state.xp += 5;
+        saveGame(state);
+        updateHUD(state);
+        showToast('📝 Bài về nhà: viết đỗ chữ ' + res.hanzi + ' (+5 XP)!');
+        refreshStudyBook();
+      }
+    },
     onSave: () => saveGame(state),
     onClose: refreshStudyBook
   });
@@ -989,6 +1541,8 @@ function freshStateWithName(name) {
   s.stamps = {};
   s.lastOrders = {};
   s.penName = '';
+  s.homework = { date: '', chars: [], done: [] };
+  s.reminders = {};
   return s;
 }
 
@@ -1013,6 +1567,7 @@ function startGame() {
   started = true;
   updateHUD(state);
   gotoScene('pho-hoa', true);
+  checkReminders();
   showToast('Chào mừng ' + state.playerName + ' đến làng Thanh Khê! Hãy gặp thầy đồ ở lớp học nhé!');
 }
 
@@ -1070,6 +1625,39 @@ $('study-content').addEventListener('click', (e) => {
     openStory(target.dataset.story);
     return;
   }
+  // Đợt nâng cấp vòng 2: giờ giảng, góc nghe, kệ mẫu câu, bài về nhà, nhắc tôi.
+  if (target.id === 'btn-lecture') {
+    openLecture();
+    return;
+  }
+  if (target.id === 'btn-lecture-list') {
+    openLectureList();
+    return;
+  }
+  if (target.id === 'btn-grammar') {
+    openGrammar();
+    return;
+  }
+  if (target.classList && target.classList.contains('listening-btn')) {
+    openListening(target.dataset.mode);
+    return;
+  }
+  if (target.classList && target.classList.contains('homework-write')) {
+    $('study-panel').classList.add('hidden');
+    openCalligraphyPanel(target.dataset.char);
+    return;
+  }
+  if (target.classList && target.classList.contains('remind-btn')) {
+    const key = target.dataset.remind;
+    if (!key) return;
+    if (!state.reminders || typeof state.reminders !== 'object') state.reminders = {};
+    if (state.reminders[key]) delete state.reminders[key];
+    else state.reminders[key] = true;
+    saveGame(state);
+    refreshStudyBook();
+    showToast(state.reminders[key] ? '🔔 Đã bật nhắc giờ học (báo trước 5 phút, khi trang còn mở).' : '🔕 Đã tắt nhắc giờ học.');
+    return;
+  }
   if (target.classList && target.classList.contains('tone-btn')) {
     speakTone(target.dataset.toneBase, parseInt(target.dataset.tone, 10));
   }
@@ -1096,6 +1684,11 @@ window.addEventListener('hanlamky:exam-done', (e) => {
 window.setInterval(() => {
   if (started && currentSceneId === 'lop-hoc') updateBlackboardForSchedule();
 }, 60000);
+
+// Nhắc giờ học (đợt nâng cấp vòng 2): kiểm tra mỗi 30 giây.
+window.setInterval(() => {
+  checkReminders();
+}, 30000);
 
 // ---------------------------------------------------------------------------
 // Khởi tạo: điền tên từ save cũ, tải trước ảnh các cảnh

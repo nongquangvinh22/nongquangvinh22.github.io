@@ -63,7 +63,12 @@ export function loadSave() {
     // Đợt nâng cấp 28/11: dấu son theo ngày, NPC nhớ món, bút danh.
     stamps: {},
     lastOrders: {},
-    penName: ''
+    penName: '',
+    // Đợt nâng cấp vòng 2 (29/11): bài về nhà + nhắc giờ học.
+    // homework: { date: 'YYYY-MM-DD', chars: [chữ], done: [chữ đã viết đỗ] }.
+    // reminders: { [classId|'quickquiz']: true } — chỉ báo trong trang.
+    homework: { date: '', chars: [], done: [] },
+    reminders: {}
   };
   try {
     if (typeof localStorage === 'undefined') return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -98,6 +103,9 @@ export function loadSave() {
     const lastOrders = cleanLastOrders(parsed.lastOrders);
     // Bút danh ghép sẵn (đợt nâng cấp 28/11): chuỗi, hoặc '' nếu chưa ghép.
     const penName = typeof parsed.penName === 'string' ? parsed.penName : '';
+    // Bài về nhà + nhắc giờ học (đợt nâng cấp vòng 2, 29/11).
+    const homework = cleanHomework(parsed.homework);
+    const reminders = cleanReminders(parsed.reminders);
     // Luyện chữ: chỉ giữ { chữ: { attempts, best, last, done } } hợp lệ.
     const calligraphy = cleanCalligraphy(parsed.calligraphy);
     return {
@@ -127,7 +135,9 @@ export function loadSave() {
       calligraphy,
       stamps,
       lastOrders,
-      penName
+      penName,
+      homework,
+      reminders
     };
   } catch (_err) {
     return { ...defaults, completed: [], lessonsCompleted: [] };
@@ -162,7 +172,9 @@ export function saveGame(state) {
       calligraphy: cleanCalligraphy(state.calligraphy),
       stamps: cleanStamps(state.stamps),
       lastOrders: cleanLastOrders(state.lastOrders),
-      penName: typeof state.penName === 'string' ? state.penName : ''
+      penName: typeof state.penName === 'string' ? state.penName : '',
+      homework: cleanHomework(state.homework),
+      reminders: cleanReminders(state.reminders)
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (_err) {
@@ -245,6 +257,86 @@ export function lastOrderOf(state, shopId) {
   if (!state || !state.lastOrders || typeof state.lastOrders !== 'object') return null;
   const v = state.lastOrders[shopId];
   return v && typeof v === 'object' ? v : null;
+}
+
+// ---------------------------------------------------------------------------
+// Bài về nhà + nhắc giờ học (đợt nâng cấp vòng 2, 29/11).
+// Bài về nhà: học xong một bài vỡ lòng thì thầy giao 1–2 chữ luyện viết
+// trong hôm nay; viết đỗ một chữ thì đánh dấu xong (+5 XP, do main.js).
+// Chữ chưa xong hôm nay vẫn giữ sang hôm sau (tối đa 4 chữ chờ).
+// ---------------------------------------------------------------------------
+
+export function cleanHomework(homework) {
+  const out = { date: '', chars: [], done: [] };
+  if (homework && typeof homework === 'object' && !Array.isArray(homework)) {
+    if (typeof homework.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(homework.date)) out.date = homework.date;
+    const chars = Array.isArray(homework.chars)
+      ? homework.chars.filter((c) => typeof c === 'string' && c.length === 1)
+      : [];
+    const done = Array.isArray(homework.done)
+      ? homework.done.filter((c) => typeof c === 'string' && c.length === 1)
+      : [];
+    out.chars = [...new Set(chars)].slice(0, 4);
+    out.done = [...new Set(done)].filter((c) => out.chars.includes(c));
+  }
+  return out;
+}
+
+// Giao bài về nhà: chữ mới được thêm vào danh sách hôm nay (tối đa 4 chữ).
+// Qua ngày mới thì danh sách bắt đầu lại từ đầu (chữ cũ chưa xong vẫn giữ
+// nếu còn chỗ — học trò không mất bài vì qua ngày).
+export function assignHomework(state, chars, date) {
+  if (!state || typeof state !== 'object') return [];
+  if (!Array.isArray(chars) || chars.length === 0) return [];
+  const today = todayKey(date);
+  const hw = cleanHomework(state.homework);
+  if (hw.date !== today) {
+    // Ngày mới: giữ lại chữ cũ chưa xong (tối đa 2 chữ) rồi thêm chữ mới.
+    const kept = hw.chars.filter((c) => !hw.done.includes(c)).slice(0, 2);
+    hw.date = today;
+    hw.chars = kept;
+    hw.done = [];
+  }
+  const added = [];
+  for (const c of chars) {
+    if (typeof c !== 'string' || c.length !== 1) continue;
+    if (hw.chars.includes(c) || hw.chars.length >= 4) continue;
+    hw.chars.push(c);
+    added.push(c);
+  }
+  state.homework = hw;
+  try { saveGame(state); } catch (_err) { /* bỏ qua */ }
+  return added;
+}
+
+// Đánh dấu một chữ bài về nhà đã viết đỗ. Trả true nếu là chữ mới xong.
+export function markHomeworkDone(state, hanzi, date) {
+  if (!state || typeof state !== 'object' || typeof hanzi !== 'string' || hanzi.length !== 1) return false;
+  const today = todayKey(date);
+  const hw = cleanHomework(state.homework);
+  if (hw.date !== today || !hw.chars.includes(hanzi) || hw.done.includes(hanzi)) return false;
+  hw.done.push(hanzi);
+  state.homework = hw;
+  try { saveGame(state); } catch (_err) { /* bỏ qua */ }
+  return true;
+}
+
+// Bài về nhà của hôm nay: { chars: [...], done: [...] }.
+export function homeworkToday(state, date) {
+  if (!state || typeof state !== 'object') return { chars: [], done: [] };
+  const hw = cleanHomework(state.homework);
+  if (hw.date !== todayKey(date)) return { chars: [], done: [] };
+  return { chars: hw.chars, done: hw.done };
+}
+
+// Nhắc giờ học: { [classId|'quickquiz']: true }. Chỉ giữ khóa hợp lệ.
+export function cleanReminders(reminders) {
+  const out = {};
+  const keys = ['beginner', 'hsk1', 'hsk2', 'hsk3', 'quickquiz'];
+  if (reminders && typeof reminders === 'object' && !Array.isArray(reminders)) {
+    for (const k of keys) if (reminders[k] === true) out[k] = true;
+  }
+  return out;
 }
 
 // Kho đồ lưu xuống chỉ giữ { tên món: số lượng nguyên dương } hợp lệ.

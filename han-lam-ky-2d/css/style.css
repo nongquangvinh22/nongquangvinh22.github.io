@@ -351,3 +351,16 @@ button.selected { outline: 3px solid var(--seal-red); background: linear-gradien
   .pomo-time { font-size: 42px; }
   .hotspot .hotspot-label { font-size: 11px; }
 }
+
+/* Đợt nâng cấp vòng 2 (29/11/2026): nhắc giờ, bài về nhà, nghe lại, góc nghe, kệ mẫu câu. */
+.remind-btn { margin: 2px; font-size: 13px; padding: 6px 10px; opacity: 0.65; }
+.remind-btn--on { opacity: 1; outline: 2px solid var(--seal-red); background: linear-gradient(180deg, #f6d98a, #d9a441); }
+.homework-chip { display: inline-block; margin: 2px; padding: 6px 10px; border: 1px solid #d8c49a; border-radius: 8px; background: #fff8dc; font-size: 14px; }
+.homework-chip--done { background: #e8f5e9; border-color: #2e7d32; color: #2e7d32; }
+.homework-write { margin: 2px; font-size: 13.5px; padding: 8px 12px; }
+.lecture-list-item { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #d8c49a; padding: 8px 2px; }
+.lecture-list-char { font-family: "Noto Serif SC", serif; font-size: 26px; min-width: 34px; text-align: center; }
+.lecture-list-item button { margin-left: auto; }
+.grammar-btn { margin: 2px; font-size: 13.5px; padding: 8px 12px; }
+.dict-answer { border: 1px dashed #c9973f; border-radius: 8px; padding: 10px; min-height: 44px; background: #fff8dc; }
+.dict-answer .story-word { margin: 2px; }

@@ -2,7 +2,7 @@
 // Giữ nguyên code (verbatim), chỉ chỉnh import/export. © Nông Quang Vinh
 // js/dialogue.js — hội thoại + gọi món + lịch học + Sổ học tập + HUD.
 import { QUESTS, LESSONS, VOCAB_HSK1, HSK_VERSION, HSK_LEVELS_3_0, ORDER_SHOPS, ORDER_SHOP_BY_NPC, ORDER_SHOP_BY_ID, ORDER_ITEM_BY_ID, ORDER_XP_FIRST, ORDER_XP_REPEAT, ORDER_REACTIONS, STAMP_ACTIVITIES, STORIES, CLASS_SCHEDULE, CLASS_DURATION_MINUTES, NPCS, QUEST_BY_NPC, TONE_SYLLABLES } from './data.js';
-import { RANK_THRESHOLDS, getRank, saveGame, lessonIdsDone, isLessonDone, nextLesson, lastDoneLesson, getReviewWords, weakLessonFor, stampsToday, recordLastOrder, lastOrderOf } from './save.js';
+import { RANK_THRESHOLDS, getRank, saveGame, lessonIdsDone, isLessonDone, nextLesson, lastDoneLesson, getReviewWords, weakLessonFor, stampsToday, recordLastOrder, lastOrderOf, homeworkToday } from './save.js';
 
 // ---------------------------------------------------------------------------
 // Tiện ích nội bộ
@@ -488,7 +488,7 @@ export function scheduleBlackboard(now, state) {
 }
 
 // Mục "Giờ học tới" trong Sổ học tập (nội bộ — renderStudyBook gọi).
-export function scheduleSectionHtml(now) {
+export function scheduleSectionHtml(now, state) {
   const at = toDate(now);
   const current = currentClass(at);
   const next = nextClass(at);
@@ -503,6 +503,17 @@ export function scheduleSectionHtml(now) {
   } else {
     statusHtml = '<p>Chưa có lịch học tiếp theo.</p>';
   }
+  // Nhắc tôi (đợt nâng cấp vòng 2): một nút cho mỗi lớp + một nút đề ngắn.
+  // Chỉ báo trong trang, 5 phút trước giờ — không phải push/email.
+  const safe = state && typeof state === 'object' ? state : {};
+  const reminders = safe.reminders && typeof safe.reminders === 'object' ? safe.reminders : {};
+  const remindHtml = '<p>🔔 Nhắc tôi trước giờ học 5 phút (chỉ báo khi trang còn mở): ' +
+    CLASS_SCHEDULE.map((cls) =>
+      '<button type="button" class="remind-btn' + (reminders[cls.id] ? ' remind-btn--on' : '') + '" data-remind="' + escapeHtml(cls.id) + '">' +
+      (reminders[cls.id] ? '🔔 ' : '🔕 ') + escapeHtml(cls.name) + '</button>'
+    ).join(' ') +
+    ' <button type="button" class="remind-btn' + (reminders.quickquiz ? ' remind-btn--on' : '') + '" data-remind="quickquiz">' +
+    (reminders.quickquiz ? '🔔 ' : '🔕 ') + 'Đề ngắn đầu giờ</button></p>';
   const tableHtml = '<ul class="study-schedule">' + CLASS_SCHEDULE.map((cls) =>
     '<li><strong>' + escapeHtml(cls.name) + '</strong> — ' +
     cls.sessions.map((s) => formatClock(new Date(at.getFullYear(), at.getMonth(), at.getDate(), s[0], s[1]))).join(' · ') +
@@ -511,6 +522,7 @@ export function scheduleSectionHtml(now) {
   return (
     '<h3>🕰️ Giờ học tới</h3>' +
     statusHtml +
+    remindHtml +
     '<p>Ngoài giờ học vẫn học tự chọn bình thường — gặp thầy đồ lúc nào thầy cũng giảng, không phải chờ đúng giờ lên lớp.</p>' +
     tableHtml
   );
@@ -526,7 +538,61 @@ export function renderStudyBook(state, now) {
   const reviewWords = getReviewWords(safe);
   const stats = safe.vocabStats && typeof safe.vocabStats === 'object' ? safe.vocabStats : {};
   // Mục giờ học (A2): giờ thật của người chơi; ngoài giờ vẫn học tự chọn.
-  const scheduleHtml = scheduleSectionHtml(now);
+  const scheduleHtml = scheduleSectionHtml(now, safe);
+
+  // Bài về nhà hôm nay (đợt nâng cấp vòng 2): thầy giao khi học xong bài vỡ lòng.
+  const hw = homeworkToday(safe);
+  const homeworkHtml = '<h3>📝 Bài về nhà hôm nay</h3>' +
+    (hw.chars.length === 0
+      ? '<p>Hôm nay chưa có bài về nhà — học xong một bài vỡ lòng với thầy đồ, thầy sẽ giao chữ để viết.</p>'
+      : '<p>Viết đỗ một chữ bài về nhà được +5 XP. Chữ chưa xong vẫn giữ sang hôm sau (tối đa 4 chữ).</p><p>' +
+        hw.chars.map((c) => {
+          const done = hw.done.includes(c);
+          return done
+            ? '<span class="homework-chip homework-chip--done">✅ ' + escapeHtml(c) + ' — đã xong</span>'
+            : '<button type="button" class="homework-write" data-char="' + escapeHtml(c) + '">✍️ Viết chữ ' + escapeHtml(c) + '</button>';
+        }).join(' ') + '</p>');
+
+  // Giờ giảng (đợt nâng cấp vòng 2): mở panel nghe giảng lúc này / nghe lại.
+  const lectureHtml = '<h3>🎓 Giờ giảng</h3>' +
+    '<p>Thầy giảng một chữ mới mỗi 15 phút, cả trường cùng nghe. Nghe xong bấm nút ghi dấu trong panel giờ giảng.</p>' +
+    '<p><button type="button" id="btn-lecture">🎓 Nghe giảng lúc này</button> ' +
+    '<button type="button" id="btn-lecture-list">📜 Nghe lại các bài giảng</button></p>';
+
+  // Góc nghe (đợt nâng cấp vòng 2): thanh điệu, hội thoại, nghe chép.
+  const listeningHtml = '<h3>🎧 Góc nghe</h3>' +
+    '<p>Luyện tai nghe tiếng Trung: nghe thanh điệu, nghe hội thoại (chữ ẩn lúc nghe, bấm "Xem chữ" để xem bản ghi), nghe chép xếp từ. Làm xong một dạng nghe được 1 dấu son/ngày.</p>' +
+    '<p><button type="button" class="listening-btn" data-mode="tone">🎵 Nghe thanh điệu</button> ' +
+    '<button type="button" class="listening-btn" data-mode="dialogue">💬 Nghe hội thoại</button> ' +
+    '<button type="button" class="listening-btn" data-mode="dictation">✏️ Nghe chép</button></p>';
+
+  // Kệ mẫu câu HSK 1 (đợt nâng cấp vòng 2): mỗi quyển một điểm ngữ pháp.
+  const grammarHtml = '<h3>📖 Kệ mẫu câu (HSK 1)</h3>' +
+    '<p>Mỗi quyển một điểm ngữ pháp: mẫu câu, hai ví dụ, vài câu luyện. Làm xong một quyển được 1 dấu son/ngày.</p>' +
+    '<p><button type="button" id="btn-grammar">📖 Mở kệ mẫu câu</button></p>';
+
+  // Kỷ lục của con (đợt nâng cấp vòng 2): thống kê cá nhân, thay cho bảng
+  // vàng nhiều người chơi (chưa có tài khoản nên không làm bảng giả).
+  const examResults = Array.isArray(safe.examResults) ? safe.examResults : [];
+  const bestExam = examResults.reduce((best, r) => {
+    const s = typeof r.score === 'number' ? r.score : 0;
+    const t = typeof r.total === 'number' ? r.total : 5;
+    return (!best || s / t > best.score / best.total) ? { score: s, total: t } : best;
+  }, null);
+  // callig được định nghĩa ở mục Lớp Luyện chữ phía dưới — ở đây dùng
+  // safe.calligraphy trực tiếp để tránh lỗi dùng trước khi khai báo.
+  const calligForRecords = safe.calligraphy && typeof safe.calligraphy === 'object' ? safe.calligraphy : {};
+  const calligBest = Object.keys(calligForRecords).reduce((best, h) => {
+    const b = calligForRecords[h] && typeof calligForRecords[h].best === 'number' ? calligForRecords[h].best : 0;
+    return (!best || b > best.score) ? { hanzi: h, score: b } : best;
+  }, null);
+  const recordsHtml = '<h3>🏆 Kỷ lục của con</h3>' +
+    '<p>XP: ' + (typeof safe.xp === 'number' ? safe.xp : 0) +
+    ' · Cấp: ' + escapeHtml(rank.name) +
+    ' · Dấu son hôm nay: ' + stampsToday(safe).length + '/' + STAMP_ACTIVITIES.length +
+    (bestExam ? ' · Bài thi tốt nhất: ' + bestExam.score + '/' + bestExam.total : ' · Chưa thi lần nào') +
+    (calligBest ? ' · Chữ viết đẹp nhất: ' + escapeHtml(calligBest.hanzi) + ' (' + calligBest.score + ' điểm)' : '') +
+    '</p>';
 
   // Lớp Luyện chữ (A3): nút mở panel luyện viết, main.js nối sự kiện.
   const callig = safe.calligraphy && typeof safe.calligraphy === 'object' ? safe.calligraphy : {};
@@ -682,9 +748,14 @@ export function renderStudyBook(state, now) {
     '<p>Nội dung HSK 1 đang theo đề cương ' + escapeHtml(HSK_VERSION) + ', chưa phải danh sách đầy đủ đã kiểm chứng chuyên môn.</p>' +
     '<p>HSK 6 là mục tiêu năng lực; danh hiệu Trạng nguyên là kết quả Điện thí trong game, hai hệ thống riêng biệt.</p>' +
     scheduleHtml +
+    homeworkHtml +
     stampsHtml +
+    recordsHtml +
     penNameHtml +
     storyHtml +
+    lectureHtml +
+    listeningHtml +
+    grammarHtml +
     calligraphyHtml +
     '<h3>Giáo trình vỡ lòng (tự chọn — gặp thầy đồ để làm bài kiểm tra từng bài)</h3>' +
     lessonItems +

@@ -493,8 +493,21 @@ export const STAMP_ACTIVITIES = [
   { id: 'calligraphy', label: 'Luyện chữ' },
   { id: 'story', label: 'Đọc truyện' },
   { id: 'quiz', label: 'Đề ngắn đầu giờ' },
-  { id: 'lecture', label: 'Nghe giảng' }
+  { id: 'lecture', label: 'Nghe giảng' },
+  { id: 'listening', label: 'Góc nghe' },
+  { id: 'grammar', label: 'Kệ mẫu câu' }
 ];
+
+// Bài về nhà theo bài vỡ lòng: học xong một bài, thầy giao 1–2 chữ
+// trong 16 chữ luyện viết để viết trong hôm nay (cộng dồn tối đa 4 chữ).
+export const LESSON_HOMEWORK = {
+  'lesson-pinyin-0': ['人'],
+  'lesson-tones-1': ['大'],
+  'lesson-initials-easy-2': ['小'],
+  'lesson-initials-hard-3': ['山'],
+  'lesson-finals-4': ['你', '好'],
+  'lesson-tone-change-5': ['学', '谢']
+};
 
 // Xin chữ theo điều ước: mỗi điều ước gắn một chữ trong 16 chữ luyện viết.
 export const CALLIGRAPHY_WISHES = [
@@ -722,4 +735,181 @@ export const PEN_NAME_FIRST = [
 export const PEN_NAME_SECOND = [
   'Ấm', 'Nhỏ', 'Xanh', 'Thơm', 'Ngoan', 'Chăm', 'Sáng', 'Vui', 'Hiền', 'Giỏi',
   'Nhanh', 'Khéo', 'Đẹp', 'Lặng', 'Trong', 'Ngời', 'Say', 'Mộng'
+];
+
+// ---------------------------------------------------------------------------
+// Đợt nâng cấp vòng 2 (29/11/2026) — Góc nghe + Kệ mẫu câu.
+// CHỈ học cơ chế, KHÔNG sao chép nội dung của trang tham khảo. Mọi hội thoại,
+// câu luyện và bài ngữ pháp dưới đây đều do game tự biên soạn. © Nông Quang Vinh
+// ---------------------------------------------------------------------------
+
+// Góc nghe — Nghe thanh điệu: nghe một âm tiết, chọn đúng thanh (1/2/3/4/nhẹ).
+// Âm thanh phát bằng speakTone(base, tone) — TONE_SYLLABLES đã có sẵn.
+export const LISTEN_TONE = [
+  { base: 'ma', tone: 1, syllable: 'mā', hanzi: '妈', meaning: 'mẹ', note: 'Thanh 1: giọng ngang, cao và đều.' },
+  { base: 'ma', tone: 3, syllable: 'mǎ', hanzi: '马', meaning: 'ngựa', note: 'Thanh 3: giọng xuống rồi lên.' },
+  { base: 'ni', tone: 3, syllable: 'nǐ', hanzi: '你', meaning: 'bạn', note: 'Thanh 3: giọng xuống rồi lên.' },
+  { base: 'hao', tone: 3, syllable: 'hǎo', hanzi: '好', meaning: 'tốt; khỏe', note: 'Thanh 3: giọng xuống rồi lên.' },
+  { base: 'bu', tone: 4, syllable: 'bù', hanzi: '不', meaning: 'không', note: 'Thanh 4: giọng đi xuống mạnh.' },
+  { base: 'yi', tone: 1, syllable: 'yī', hanzi: '一', meaning: 'một', note: 'Thanh 1: giọng ngang, cao và đều.' }
+];
+
+// Góc nghe — Nghe hội thoại: khi đang nghe, chữ bị ẩn để tai làm việc;
+// nút "Xem chữ" hiện toàn bộ bản ghi; sau đó 3 câu hỏi hiểu nội dung.
+export const LISTEN_DIALOGUES = [
+  {
+    id: 'tea',
+    title: '在茶馆',
+    titleVi: 'Ở quán trà',
+    level: 'HSK 1',
+    lines: [
+      { who: 'Học trò', hanzi: '你好！我要一杯茶，谢谢！', pinyin: 'Nǐ hǎo! Wǒ yào yì bēi chá, xièxie!', vi: 'Xin chào! Tôi muốn một cốc trà, cảm ơn!' },
+      { who: 'Ông Trà', hanzi: '你好！一杯茶，十块钱。', pinyin: 'Nǐ hǎo! Yì bēi chá, shí kuài qián.', vi: 'Xin chào! Một cốc trà, mười tệ.' },
+      { who: 'Học trò', hanzi: '好的，这是十块钱。', pinyin: 'Hǎo de, zhè shì shí kuài qián.', vi: 'Được, đây là mười tệ.' },
+      { who: 'Ông Trà', hanzi: '谢谢！茶很好喝。', pinyin: 'Xièxie! Chá hěn hǎohē.', vi: 'Cảm ơn! Trà rất ngon.' },
+      { who: 'Học trò', hanzi: '不客气。再见！', pinyin: 'Bú kèqi. Zàijiàn!', vi: 'Không có gì. Tạm biệt!' },
+      { who: 'Ông Trà', hanzi: '再见！欢迎再来！', pinyin: 'Zàijiàn! Huānyíng zài lái!', vi: 'Tạm biệt! Hoan nghênh quay lại!' }
+    ],
+    questions: [
+      { question: 'Học trò gọi món gì?', options: ['Một cốc trà', 'Một cái bánh bao', 'Một bát mì'], correctIndex: 0, evidence: '我要一杯茶，谢谢！' },
+      { question: 'Một cốc trà bao nhiêu tiền?', options: ['Mười tệ', 'Hai tệ', 'Bốn tệ'], correctIndex: 0, evidence: '一杯茶，十块钱。' },
+      { question: 'Cuối cùng học trò nói gì với Ông Trà?', options: ['Tạm biệt', 'Xin chào', 'Cảm ơn, trà rất ngon'], correctIndex: 0, evidence: '不客气。再见！' }
+    ]
+  },
+  {
+    id: 'askway',
+    title: '问路',
+    titleVi: 'Hỏi đường đến trường',
+    level: 'HSK 1',
+    lines: [
+      { who: 'Học trò', hanzi: '你好！请问，学校在哪儿？', pinyin: 'Nǐ hǎo! Qǐng wèn, xuéxiào zài nǎr?', vi: 'Xin chào! Xin hỏi, trường học ở đâu?' },
+      { who: 'Anh Đưa Thư', hanzi: '你好！学校在前面，你走路去吧。', pinyin: 'Nǐ hǎo! Xuéxiào zài qiánmiàn, nǐ zǒu lù qù ba.', vi: 'Xin chào! Trường ở phía trước, bạn đi bộ đi.' },
+      { who: 'Học trò', hanzi: '学校远吗？', pinyin: 'Xuéxiào yuǎn ma?', vi: 'Trường có xa không?' },
+      { who: 'Anh Đưa Thư', hanzi: '不远，十分钟就到了。', pinyin: 'Bù yuǎn, shí fēnzhōng jiù dào le.', vi: 'Không xa, mười phút là tới.' },
+      { who: 'Học trò', hanzi: '谢谢你！再见！', pinyin: 'Xièxie nǐ! Zàijiàn!', vi: 'Cảm ơn anh! Tạm biệt!' },
+      { who: 'Anh Đưa Thư', hanzi: '不客气！再见！', pinyin: 'Bú kèqi! Zàijiàn!', vi: 'Không có gì! Tạm biệt!' }
+    ],
+    questions: [
+      { question: 'Trường học ở đâu?', options: ['Ở phía trước', 'Ở phía sau', 'Ở bên trái'], correctIndex: 0, evidence: '学校在前面，你走路去吧。' },
+      { question: 'Đi bộ đến trường mất bao lâu?', options: ['Mười phút', 'Một giờ', 'Năm phút'], correctIndex: 0, evidence: '不远，十分钟就到了。' },
+      { question: 'Học trò hỏi đường ai?', options: ['Anh Đưa Thư', 'Ông Trà', 'Cô Bán Bánh'], correctIndex: 0, evidence: '你好！学校在前面，你走路去吧。' }
+    ]
+  },
+  {
+    id: 'bun',
+    title: '买包子',
+    titleVi: 'Mua bánh bao',
+    level: 'HSK 1',
+    lines: [
+      { who: 'Học trò', hanzi: '阿姨，你好！我要两个包子。', pinyin: 'Āyí, nǐ hǎo! Wǒ yào liǎng gè bāozi.', vi: 'Cô ơi, xin chào! Cháu muốn hai cái bánh bao.' },
+      { who: 'Cô Bán Bánh', hanzi: '你好！两个包子，四块钱。', pinyin: 'Nǐ hǎo! Liǎng gè bāozi, sì kuài qián.', vi: 'Xin chào! Hai cái bánh bao, bốn tệ.' },
+      { who: 'Học trò', hanzi: '好的，这是四块钱。', pinyin: 'Hǎo de, zhè shì sì kuài qián.', vi: 'Được, đây là bốn tệ.' },
+      { who: 'Cô Bán Bánh', hanzi: '给你，包子很好吃！', pinyin: 'Gěi nǐ, bāozi hěn hǎochī!', vi: 'Cho cháu đây, bánh bao rất ngon!' },
+      { who: 'Học trò', hanzi: '谢谢阿姨！再见！', pinyin: 'Xièxie āyí! Zàijiàn!', vi: 'Cảm ơn cô! Tạm biệt!' },
+      { who: 'Cô Bán Bánh', hanzi: '再见！欢迎再来！', pinyin: 'Zàijiàn! Huānyíng zài lái!', vi: 'Tạm biệt! Hoan nghênh quay lại!' }
+    ],
+    questions: [
+      { question: 'Học trò mua mấy cái bánh bao?', options: ['Hai cái', 'Một cái', 'Ba cái'], correctIndex: 0, evidence: '我要两个包子。' },
+      { question: 'Hai cái bánh bao bao nhiêu tiền?', options: ['Bốn tệ', 'Mười tệ', 'Hai tệ'], correctIndex: 0, evidence: '两个包子，四块钱。' },
+      { question: 'Ai bán bánh bao cho học trò?', options: ['Cô Bán Bánh', 'Ông Trà', 'Anh Mì'], correctIndex: 0, evidence: '给你，包子很好吃！' }
+    ]
+  }
+];
+
+// Góc nghe — Nghe chép: nghe một câu, xếp các thẻ từ thành câu đúng.
+// Mỗi câu chỉ dùng các từ khác nhau để không lẫn khi xếp.
+export const LISTEN_DICTATION = [
+  { hanzi: '今天我去学校。', pinyin: 'Jīntiān wǒ qù xuéxiào.', vi: 'Hôm nay tôi đi đến trường.', words: ['今天', '我', '去', '学校'] },
+  { hanzi: '妈妈是医生。', pinyin: 'Māma shì yīshēng.', vi: 'Mẹ là bác sĩ.', words: ['妈妈', '是', '医生'] },
+  { hanzi: '我喜欢中文。', pinyin: 'Wǒ xǐhuan Zhōngwén.', vi: 'Tôi thích tiếng Trung.', words: ['我', '喜欢', '中文'] },
+  { hanzi: '哥哥在图书馆看书。', pinyin: 'Gēge zài túshūguǎn kàn shū.', vi: 'Anh trai đọc sách ở thư viện.', words: ['哥哥', '在', '图书馆', '看书'] }
+];
+
+// Kệ mẫu câu HSK 1 — mỗi quyển một điểm ngữ pháp: mẫu câu + 2 ví dụ + 3 câu luyện.
+export const GRAMMAR_BOOKS = [
+  {
+    id: 'g-ma', group: 'Câu hỏi', title: 'Câu hỏi với 吗',
+    pattern: 'Câu khẳng định + 吗？',
+    patternVi: 'Thêm 吗 vào cuối câu khẳng định để thành câu hỏi có/không.',
+    examples: [
+      { hanzi: '你是学生吗？', pinyin: 'Nǐ shì xuésheng ma?', vi: 'Bạn là học sinh à?' },
+      { hanzi: '他是中国人吗？', pinyin: 'Tā shì Zhōngguó rén ma?', vi: 'Anh ấy là người Trung Quốc à?' }
+    ],
+    questions: [
+      { question: 'Câu nào là câu hỏi đúng?', options: ['你是学生吗？', '你是学生。', '你吗是学生？', '学生你是吗？'], correctIndex: 0, explain: '吗 đặt cuối câu khẳng định: 你是学生 + 吗？' },
+      { question: 'Muốn hỏi "Bạn khỏe không?" thì nói thế nào?', options: ['你好吗？', '你好。', '吗你好？', '你吗好？'], correctIndex: 0, explain: '你好 (bạn khỏe) + 吗 thành câu hỏi: 你好吗？' },
+      { question: 'Câu "他是老师吗？" có nghĩa là gì?', options: ['Anh ấy là thầy giáo à?', 'Anh ấy là thầy giáo.', 'Anh ấy không phải thầy giáo.', 'Thầy giáo là ai?'], correctIndex: 0, explain: '吗 cuối câu biến câu khẳng định thành câu hỏi có/không.' }
+    ]
+  },
+  {
+    id: 'g-what', group: 'Câu hỏi', title: 'Từ nghi vấn 什么 / 谁',
+    pattern: '什么 (cái gì) / 谁 (ai) + động từ?',
+    patternVi: '什么 hỏi đồ vật, sự việc; 谁 hỏi người.',
+    examples: [
+      { hanzi: '这是什么？', pinyin: 'Zhè shì shénme?', vi: 'Đây là cái gì?' },
+      { hanzi: '他是谁？', pinyin: 'Tā shì shéi?', vi: 'Anh ấy là ai?' }
+    ],
+    questions: [
+      { question: 'Muốn hỏi tên một đồ vật thì dùng từ nào?', options: ['什么', '谁', '吗', '呢'], correctIndex: 0, explain: '什么 hỏi đồ vật, sự việc; 谁 hỏi người.' },
+      { question: 'Câu nào là câu hỏi về người?', options: ['他是谁？', '这是什么？', '你好吗？', '这是书。'], correctIndex: 0, explain: '谁 hỏi người: 他是谁？(Anh ấy là ai?)' },
+      { question: '"你叫什么名字？" nghĩa là gì?', options: ['Bạn tên là gì?', 'Bạn là ai?', 'Bạn khỏe không?', 'Bạn ở đâu?'], correctIndex: 0, explain: '什么名字 = tên gì: 你叫什么名字？(Bạn tên là gì?)' }
+    ]
+  },
+  {
+    id: 'g-measure', group: 'Lượng từ', title: 'Lượng từ 个 / 本 / 杯',
+    pattern: 'Số + lượng từ + danh từ',
+    patternVi: '个 dùng chung; 本 dùng cho sách vở; 杯 dùng cho đồ uống trong cốc.',
+    examples: [
+      { hanzi: '一个人', pinyin: 'Yí gè rén', vi: 'Một người' },
+      { hanzi: '一本书', pinyin: 'Yì běn shū', vi: 'Một quyển sách' },
+      { hanzi: '一杯茶', pinyin: 'Yì bēi chá', vi: 'Một cốc trà' }
+    ],
+    questions: [
+      { question: 'Một quyển sách nói thế nào?', options: ['一本书', '一个书', '一杯书', '一书'], correctIndex: 0, explain: 'Sách vở dùng lượng từ 本: 一本书.' },
+      { question: 'Một cốc trà nói thế nào?', options: ['一杯茶', '一个茶', '一本茶', '一茶'], correctIndex: 0, explain: 'Đồ uống trong cốc dùng 杯: 一杯茶.' },
+      { question: 'Ba người nói thế nào?', options: ['三个人', '三本个人', '三杯人', '三人个'], correctIndex: 0, explain: 'Người dùng lượng từ chung 个: 三个人.' }
+    ]
+  },
+  {
+    id: 'g-le', group: 'Thì / thể', title: '了 — việc đã xong',
+    pattern: 'Động từ + 了',
+    patternVi: '了 đặt sau động từ cho biết việc đã làm xong.',
+    examples: [
+      { hanzi: '我吃饭了。', pinyin: 'Wǒ chī fàn le.', vi: 'Tôi ăn cơm rồi.' },
+      { hanzi: '他去学校了。', pinyin: 'Tā qù xuéxiào le.', vi: 'Anh ấy đi đến trường rồi.' }
+    ],
+    questions: [
+      { question: 'Muốn nói "Tôi đã đọc sách rồi" thì nói thế nào?', options: ['我看书了。', '我看书。', '我看书吗？', '我了看书。'], correctIndex: 0, explain: '了 sau động từ 看: 我看书了 (Tôi đã đọc sách rồi).' },
+      { question: '了 trong "我吃饭了" có nghĩa là gì?', options: ['Việc ăn đã xong', 'Đang ăn', 'Sắp ăn', 'Không ăn'], correctIndex: 0, explain: '了 sau động từ cho biết việc đã xong: 吃饭了 = ăn cơm rồi.' },
+      { question: 'Câu nào dùng 了 đúng?', options: ['他回家了。', '他了回家。', '了回家他。', '回家了他。'], correctIndex: 0, explain: '了 đặt sau động từ 回家: 他回家了 (Anh ấy về nhà rồi).' }
+    ]
+  },
+  {
+    id: 'g-zai', group: 'Địa điểm', title: '在 + địa điểm',
+    pattern: 'Ai + 在 + địa điểm + làm gì',
+    patternVi: '在 chỉ nơi chốn: ở đâu đó.',
+    examples: [
+      { hanzi: '我在家吃饭。', pinyin: 'Wǒ zài jiā chī fàn.', vi: 'Tôi ăn cơm ở nhà.' },
+      { hanzi: '他在学校学习。', pinyin: 'Tā zài xuéxiào xuéxí.', vi: 'Anh ấy học ở trường.' }
+    ],
+    questions: [
+      { question: '"Tôi đọc sách ở thư viện" nói thế nào?', options: ['我在图书馆看书。', '我图书馆在看书。', '我在看书图书馆。', '图书馆我在看书。'], correctIndex: 0, explain: '在 + địa điểm đứng trước động từ: 我在图书馆看书.' },
+      { question: '在 trong "我在家" có nghĩa là gì?', options: ['Ở', 'Đi', 'Ăn', 'Là'], correctIndex: 0, explain: '在 chỉ nơi chốn: 我在家 = Tôi ở nhà.' },
+      { question: 'Câu nào đúng?', options: ['妈妈在商店买东西。', '妈妈商店在买东西。', '在妈妈商店买东西。', '妈妈在买东西商店。'], correctIndex: 0, explain: '在 + 商店 (cửa hàng) đứng trước động từ 买: 妈妈在商店买东西.' }
+    ]
+  },
+  {
+    id: 'g-tai', group: 'Mức độ', title: '太...了 — quá...',
+    pattern: '太 + tính từ + 了',
+    patternVi: '太...了 diễn tả mức độ cao: quá...',
+    examples: [
+      { hanzi: '这件衣服太大了。', pinyin: 'Zhè jiàn yīfu tài dà le.', vi: 'Cái áo này quá to.' },
+      { hanzi: '茶太热了。', pinyin: 'Chá tài rè le.', vi: 'Trà quá nóng.' }
+    ],
+    questions: [
+      { question: '"Cái cốc này quá nhỏ" nói thế nào?', options: ['这个杯子太小了。', '这个杯子小太了。', '太这个杯子小了。', '这个太杯子小了。'], correctIndex: 0, explain: '太 + tính từ 小 + 了: 这个杯子太小了.' },
+      { question: '太...了 dùng để nói về điều gì?', options: ['Mức độ cao (quá...)', 'Số lượng chính xác', 'Thời gian', 'Địa điểm'], correctIndex: 0, explain: '太...了 diễn tả mức độ cao: quá to, quá nóng, quá lạnh.' },
+      { question: 'Câu nào dùng 太...了 đúng?', options: ['今天太冷了。', '今天冷太了。', '太今天冷了。', '今天太了冷。'], correctIndex: 0, explain: '太 + tính từ 冷 + 了: 今天太冷了 (Hôm nay quá lạnh).' }
+    ]
+  }
 ];
