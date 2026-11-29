@@ -7,7 +7,7 @@
 // Nếu tải .b64 thất bại (ví dụ chạy local chưa có file .b64), giữ nguyên
 // đường dẫn .jpg gốc để game vẫn chạy được khi mở từ thư mục có ảnh JPG.
 
-import { SCENES, SCENE_ORDER } from './scenes.js?v=20261129m';
+import { SCENES, SCENE_ORDER } from './scenes.js?v=20261129n';
 
 // Chân dung thật (đợt 2) — key là npcId, value là đường dẫn .jpg gốc.
 // Loader thử tải bản .b64 tương ứng trên repo; thất bại thì giữ .jpg gốc.

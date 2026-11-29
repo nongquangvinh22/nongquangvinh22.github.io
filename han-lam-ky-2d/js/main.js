@@ -16,7 +16,7 @@ import {
 } from './dialogue.js';
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
-import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129m';
+import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129n';
 import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129f';
 
 // ---------------------------------------------------------------------------
@@ -279,7 +279,7 @@ function figureSvg(f) {
       + '<path d="M18 16 Q30 6 42 16 L40 23 L20 23 Z" fill="#26221f"/>'
       + '<circle cx="30" cy="12" r="3.5" fill="#26221f"/>'
       + '<circle cx="30" cy="27" r="9" fill="#f2c89b"/>'
-      + '<path d="M24 33 Q30 46 36 33 Q33 41 30 41 Q27 41 24 33 Z" fill="#f5f2ea"/>'
+      + '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea"/>'
       + '<circle cx="26" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
       + '<circle cx="34" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
       + '<path d="M29.5 26 L30.5 26" stroke="#3a2e26" stroke-width="1.2"/>'
@@ -293,10 +293,68 @@ function figureSvg(f) {
       + '<ellipse cx="38" cy="108" rx="5" ry="2" fill="#3a2e26"/>'
       + '</svg>';
   }
+  if (f.kind === 'npc') {
+    const robe = f.robe || '#2e4a6b';
+    let hat = '';
+    if (f.hat === 'conical') {
+      hat = '<path d="M8 16 Q30 4 52 16 L48 17 L12 17 Z" fill="#d9b96a"/>'
+        + '<path d="M20 15 L30 5 L40 15 Z" fill="#c9a55a"/>';
+    } else if (f.hat === 'bun') {
+      hat = '<path d="M21 20 Q30 12 39 20 L39 16 Q30 9 21 16 Z" fill="#26221f"/>'
+        + '<circle cx="30" cy="11" r="4" fill="#26221f"/>'
+        + '<path d="M26 11 L34 11" stroke="#b03a2e" stroke-width="2"/>';
+    } else if (f.hat === 'headcloth') {
+      hat = '<path d="M20 17 Q30 9 40 17 L39 23 L21 23 Z" fill="#26221f"/>'
+        + '<circle cx="30" cy="13" r="3" fill="#26221f"/>';
+    } else if (f.hat === 'headband') {
+      hat = '<path d="M21 19 Q30 13 39 19 L39 22 L21 22 Z" fill="#b03a2e"/>'
+        + '<circle cx="30" cy="16" r="2.5" fill="#b03a2e"/>';
+    } else if (f.hat === 'official') {
+      hat = '<path d="M20 13 L40 13 L40 19 L20 19 Z" fill="#26221f"/>'
+        + '<path d="M8 15 L20 17 L20 19 L8 19 Z" fill="#26221f"/>'
+        + '<path d="M40 17 L52 15 L52 19 L40 19 Z" fill="#26221f"/>';
+    }
+    const beard = f.beard
+      ? '<path d="M22 32 Q30 52 38 32 Q36 46 30 46 Q24 46 22 32 Z" fill="#f5f2ea"/>' : '';
+    const apron = f.apron
+      ? '<path d="M21 44 L39 44 L41 96 L19 96 Z" fill="#e8dcc8" opacity="0.9"/>'
+        + '<path d="M23 44 L37 44" stroke="#c9a227" stroke-width="1.5"/>' : '';
+    const strap = f.strap
+      ? '<path d="M18 40 L42 64" stroke="#3a2e26" stroke-width="3"/>' : '';
+    let prop = '';
+    if (f.prop === 'scroll') prop = '<rect x="48" y="48" width="8" height="22" rx="3" fill="#fdf6e3" stroke="#c9a227" stroke-width="1"/>';
+    else if (f.prop === 'cup') prop = '<path d="M46 58 L56 58 L54 66 L48 66 Z" fill="#7a4a2e"/><path d="M56 60 Q60 62 56 64" fill="none" stroke="#7a4a2e" stroke-width="1.5"/>';
+    else if (f.prop === 'bowl') prop = '<ellipse cx="52" cy="62" rx="7" ry="4" fill="#b03a2e"/><path d="M48 56 L56 50 M50 57 L58 51" stroke="#8a6a45" stroke-width="1.5"/>';
+    else if (f.prop === 'letter') prop = '<rect x="48" y="52" width="10" height="14" rx="1" fill="#fdf6e3" stroke="#c9a227" stroke-width="1"/><circle cx="53" cy="59" r="1.5" fill="#b03a2e"/>';
+    else if (f.prop === 'key') prop = '<circle cx="52" cy="54" r="3" fill="none" stroke="#c9a227" stroke-width="1.5"/><path d="M52 57 L52 68 M52 64 L56 64 M52 67 L55 67" stroke="#c9a227" stroke-width="1.5"/>';
+    else if (f.prop === 'pouch') prop = '<rect x="47" y="56" width="12" height="12" rx="4" fill="#a83226"/><path d="M53 56 L53 52" stroke="#7a1f16" stroke-width="1.5"/>';
+    else if (f.prop === 'cloth') prop = '<rect x="46" y="58" width="14" height="4" fill="#b03a2e"/><rect x="46" y="62" width="14" height="4" fill="#2e4a6b"/><rect x="46" y="66" width="14" height="4" fill="#d9b96a"/>';
+    else if (f.prop === 'basket') prop = '<path d="M46 60 L58 60 L56 70 L48 70 Z" fill="#8a6a45"/><path d="M48 60 Q52 52 56 60" fill="none" stroke="#8a6a45" stroke-width="1.5"/>';
+    return '<svg viewBox="0 0 60 110" aria-hidden="true">'
+      + hat
+      + '<circle cx="30" cy="27" r="9" fill="#f2c89b"/>'
+      + '<circle cx="26" cy="26" r="1.3" fill="#26221f"/>'
+      + '<circle cx="34" cy="26" r="1.3" fill="#26221f"/>'
+      + beard
+      + '<path d="M20 38 Q30 34 40 38 L46 96 Q47 106 44 108 L16 108 Q13 106 14 96 Z" fill="' + robe + '"/>'
+      + '<path d="M26 39 L30 45 L34 39" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
+      + apron
+      + '<path d="M18 62 L42 62" stroke="#c9a227" stroke-width="2.5"/>'
+      + strap
+      + '<path d="M40 42 L52 30" stroke="' + robe + '" stroke-width="4" stroke-linecap="round"/>'
+      + '<path d="M20 42 L12 58" stroke="' + robe + '" stroke-width="4" stroke-linecap="round"/>'
+      + prop
+      + '<ellipse cx="22" cy="108" rx="5" ry="2" fill="#3a2e26"/>'
+      + '<ellipse cx="38" cy="108" rx="5" ry="2" fill="#3a2e26"/>'
+      + '</svg>';
+  }
   const robe = f.robe || '#2e4a6b';
   return '<svg viewBox="0 0 60 56" aria-hidden="true">'
     + '<circle cx="30" cy="8" r="4" fill="#26221f"/>'
     + '<circle cx="30" cy="15" r="8" fill="#f2c89b"/>'
+    + '<circle cx="26" cy="14" r="1.2" fill="#26221f"/>'
+    + '<circle cx="34" cy="14" r="1.2" fill="#26221f"/>'
+    + '<path d="M27 19 Q30 21 33 19" fill="none" stroke="#b06a4a" stroke-width="1"/>'
     + '<path d="M16 31 Q30 25 44 31 L48 52 L12 52 Z" fill="' + robe + '"/>'
     + '<path d="M26 31 L30 36 L34 31" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
     + '<rect x="23" y="39" width="14" height="6" rx="1" fill="#fdf6e3" stroke="#c9a227" stroke-width="0.8"/>'

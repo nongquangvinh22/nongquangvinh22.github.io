@@ -36,14 +36,16 @@ export const SCENES = {
     // sạp hàng bên phải. Người đưa thư áo xanh đang đi giữa phố.
     hotspots: [
       { id: 'tea', x: 0.15, y: 0.80, label: '🍵 Quán trà', kind: 'goto', scene: 'quan-tra' },
-      { id: 'seller', x: 0.84, y: 0.86, label: '🍎 Cô Bán Bánh', kind: 'npc', npc: 'seller' },
       { id: 'noodle', x: 0.90, y: 0.70, label: '🍜 Quán mì', kind: 'goto', scene: 'quan-mi' },
       { id: 'pharmacy', x: 0.28, y: 0.88, label: '💊 Hiệu thuốc', kind: 'goto', scene: 'hieu-thuoc' },
       { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
       { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
       { id: 'theater', x: 0.35, y: 0.55, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
-      { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
+    ],
+    figures: [
+      { id: 'seller', x: 0.84, y: 0.86, kind: 'npc', npc: 'seller', label: 'Cô Bán Bánh', robe: '#b03a2e', hat: 'bun', apron: true, prop: 'basket' },
+      { id: 'courier', x: 0.42, y: 0.76, kind: 'npc', npc: 'courier', label: 'Anh Đưa Thư', robe: '#3d6b4f', hat: 'conical', strap: true, prop: 'letter' }
     ],
     labels: []
   },
@@ -54,8 +56,10 @@ export const SCENES = {
     image: './assets/scenes/quan-tra.jpg',
     // Quán trà: quầy pha trà bên phải, bàn trà ở giữa và bên trái.
     hotspots: [
-      { id: 'teaOwner', x: 0.70, y: 0.62, label: '🍵 Ông Trà', kind: 'npc', npc: 'teaOwner' },
       { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'teaOwner', x: 0.70, y: 0.62, kind: 'npc', npc: 'teaOwner', label: 'Ông Trà', robe: '#6b4a2e', hat: 'headcloth', beard: true, prop: 'cup' }
     ],
     labels: []
   },
@@ -66,8 +70,10 @@ export const SCENES = {
     image: './assets/scenes/quan-mi.jpg',
     // Quán mì: nồi mì bốc hơi ở giữa-trái, phố đá bên phải.
     hotspots: [
-      { id: 'noodleOwner', x: 0.35, y: 0.55, label: '🍜 Anh Mì', kind: 'npc', npc: 'noodleOwner' },
       { id: 'back', x: 0.88, y: 0.88, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'noodleOwner', x: 0.35, y: 0.55, kind: 'npc', npc: 'noodleOwner', label: 'Anh Mì', robe: '#2e4a6b', hat: 'headband', prop: 'bowl' }
     ],
     labels: []
   },
@@ -79,8 +85,10 @@ export const SCENES = {
     image: './assets/scenes/hieu-thuoc.jpg',
     // Hiệu thuốc: tủ ngăn kéo thuốc bên trái, quầy + cân đồng + cối giã ở dưới.
     hotspots: [
-      { id: 'herbalist', x: 0.72, y: 0.62, label: '💊 Ông Lang', kind: 'npc', npc: 'herbalist' },
       { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'herbalist', x: 0.72, y: 0.62, kind: 'npc', npc: 'herbalist', label: 'Ông Lang', robe: '#5a5a52', hat: 'headcloth', beard: true, prop: 'pouch' }
     ],
     labels: []
   },
@@ -91,8 +99,10 @@ export const SCENES = {
     image: './assets/scenes/khach-diem.jpg',
     // Khách điếm: quầy lễ tân + bàn tính bên trái, cầu thang gỗ bên phải.
     hotspots: [
-      { id: 'innkeeper', x: 0.30, y: 0.60, label: '🏮 Cô Chủ Trọ', kind: 'npc', npc: 'innkeeper' },
       { id: 'back', x: 0.92, y: 0.88, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'innkeeper', x: 0.30, y: 0.60, kind: 'npc', npc: 'innkeeper', label: 'Cô Chủ Trọ', robe: '#7a4a6b', hat: 'bun', apron: true, prop: 'key' }
     ],
     labels: []
   },
@@ -103,8 +113,10 @@ export const SCENES = {
     image: './assets/scenes/tiem-bach-hoa.jpg',
     // Tiệm bách hoá: kệ vải + quạt + lọ gốm, quầy + cân đồng bên phải.
     hotspots: [
-      { id: 'shopkeeper', x: 0.70, y: 0.60, label: '🛍️ Chị Hàng Tạp', kind: 'npc', npc: 'shopkeeper' },
       { id: 'back', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'shopkeeper', x: 0.70, y: 0.60, kind: 'npc', npc: 'shopkeeper', label: 'Chị Hàng Tạp', robe: '#2e5a6b', hat: 'bun', apron: true, prop: 'cloth' }
     ],
     labels: []
   },
@@ -165,10 +177,12 @@ export const SCENES = {
     name: 'Trường thi',
     image: './assets/scenes/truong-thi.jpg',
     hotspots: [
-      { id: 'examiner', x: 0.50, y: 0.48, label: '👨‍⚖️ Quan chủ khảo', kind: 'npc', npc: 'examiner' },
       { id: 'exam-desk', x: 0.50, y: 0.80, label: '🪑 Ngồi vào bàn thi', kind: 'exam', npc: null },
       { id: 'quickquiz', x: 0.85, y: 0.60, label: '📝 Đề ngắn đầu giờ', kind: 'quickquiz', npc: null },
       { id: 'exit', x: 0.06, y: 0.90, label: '⬅ Về Phố Hoa', kind: 'goto', scene: 'pho-hoa' }
+    ],
+    figures: [
+      { id: 'examiner', x: 0.50, y: 0.48, kind: 'npc', npc: 'examiner', label: 'Quan chủ khảo', robe: '#26221f', hat: 'official', prop: 'scroll' }
     ],
     labels: []
   },
