@@ -16,8 +16,8 @@ import {
 } from './dialogue.js';
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
-import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129n';
-import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129f';
+import { SCENES, SCENE_ORDER, STROLL_STOPS, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129o';
+import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129o';
 
 // ---------------------------------------------------------------------------
 // Trạng thái + DOM
@@ -378,33 +378,317 @@ function renderFigures(scene) {
     btn.dataset.fx = f.x;
     btn.dataset.fy = f.y;
     btn.innerHTML = figureSvg(f) + '<span class="figure-label">' + escapeHtml(f.label) + '</span>';
-    btn.addEventListener('click', () => onHotspot({ kind: 'npc', npc: f.npc }));
+    btn.addEventListener('click', () => onHotspot({ kind: 'npc', npc: f.npc, x: f.x }));
     el.appendChild(btn);
   });
 }
 
 // ---------------------------------------------------------------------------
+// Vòng 4 — Nhân vật chính đi bộ (chibi của Hán Lâm Ký, có bước chân thật):
+// bấm điểm nóng / bấm đất / phím ← → → nhân vật đi bộ tới đó rồi mới vào
+// quán / gặp người. Thanh địa điểm = đi ngay (như "Tới ngay" bên Thầy Đồ).
+// ---------------------------------------------------------------------------
+const PLAYER_GROUND_Y = 0.85; // đường đi của nhân vật (tỉ lệ theo ảnh gốc)
+const PLAYER_SPEED = 0.35; // tỉ lệ chiều rộng cảnh mỗi giây
+let playerX = 0.5;
+let playerEntryX = null; // vị trí vào cảnh (mặc định 0.5; từ Dạo phố về thì giữ chỗ cũ)
+let playerWalkId = 0;
+let playerWalkRaf = 0;
+
+// Chibi học trò của Hán Lâm Ký: búi tóc, mặt tròn, áo chàm viền vàng, ôm sách.
+function playerSvg() {
+  return '<span class="player-label">' + escapeHtml(state.playerName || 'Học trò') + '</span>'
+    + '<div class="player-svg"><svg viewBox="0 0 60 110" aria-hidden="true">'
+    + '<g class="p-leg p-leg-l"><path d="M26 92 L23 103 L28 103 L31 92 Z" fill="#2e3a4d"/><ellipse cx="25" cy="105" rx="4.5" ry="2" fill="#3a2e26"/></g>'
+    + '<g class="p-leg p-leg-r"><path d="M34 92 L37 103 L32 103 L29 92 Z" fill="#2e3a4d"/><ellipse cx="35" cy="105" rx="4.5" ry="2" fill="#3a2e26"/></g>'
+    + '<g class="p-body">'
+    + '<path d="M20 36 Q30 32 40 36 L46 94 Q47 102 44 104 L16 104 Q13 102 14 94 Z" fill="#2e6b5a"/>'
+    + '<path d="M26 37 L30 43 L34 37" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
+    + '<path d="M18 60 L42 60" stroke="#c9a227" stroke-width="2.5"/>'
+    + '<path d="M40 40 L50 34" stroke="#2e6b5a" stroke-width="4" stroke-linecap="round"/>'
+    + '<rect x="46" y="26" width="11" height="14" rx="1.5" fill="#fdf6e3" stroke="#c9a227" stroke-width="1"/>'
+    + '<path d="M49 30 L54 30 M49 33 L54 33 M49 36 L52 36" stroke="#8a6b3a" stroke-width="1"/>'
+    + '<path d="M20 40 L10 50" stroke="#2e6b5a" stroke-width="4" stroke-linecap="round"/>'
+    + '<circle cx="30" cy="25" r="10" fill="#f2c89b"/>'
+    + '<circle cx="26" cy="24" r="1.4" fill="#26221f"/>'
+    + '<circle cx="34" cy="24" r="1.4" fill="#26221f"/>'
+    + '<path d="M27 29 Q30 31 33 29" fill="none" stroke="#7a2e2e" stroke-width="1.5" stroke-linecap="round"/>'
+    + '<path d="M20 22 Q22 12 30 12 Q38 12 40 22 Q37 16 30 16 Q23 16 20 22 Z" fill="#26221f"/>'
+    + '<circle cx="30" cy="10" r="3.5" fill="#26221f"/>'
+    + '</g></svg></div>';
+}
+
+function renderPlayer() {
+  const el = $('player');
+  if (!el) return;
+  if (!el.dataset.rendered) {
+    el.innerHTML = playerSvg();
+    el.dataset.rendered = '1';
+  }
+  el.classList.toggle('hidden', !started);
+  const label = el.querySelector('.player-label');
+  if (label) label.textContent = state.playerName || 'Học trò';
+}
+
+function placePlayer() {
+  const el = $('player');
+  if (!el) return;
+  el.dataset.fx = String(playerX);
+  el.dataset.fy = String(PLAYER_GROUND_Y);
+  const pt = overlayPoint(playerX, PLAYER_GROUND_Y);
+  if (pt) { el.style.left = pt.left + 'px'; el.style.top = pt.top + 'px'; }
+}
+
+function setPlayerX(x) {
+  playerX = Math.min(0.98, Math.max(0.02, x));
+  placePlayer();
+}
+
+function cancelPlayerWalk() {
+  playerWalkId++;
+  if (playerWalkRaf) cancelAnimationFrame(playerWalkRaf);
+  playerWalkRaf = 0;
+  const el = $('player');
+  if (el) el.classList.remove('player-walking');
+}
+
+function walkPlayerTo(targetX, done, opts) {
+  const el = $('player');
+  if (!el || !started) { if (done) done(); return; }
+  const stopShort = (opts && opts.stopShort) || 0;
+  if (stopShort > 0 && Math.abs(targetX - playerX) > stopShort) {
+    targetX = targetX - Math.sign(targetX - playerX) * stopShort;
+  }
+  const dist = Math.abs(targetX - playerX);
+  if (dist < 0.015) { if (done) done(); return; }
+  cancelPlayerWalk();
+  const id = ++playerWalkId;
+  const startX = playerX;
+  const dir = Math.sign(targetX - startX);
+  const dur = Math.min(3.2, Math.max(0.6, dist / PLAYER_SPEED));
+  const t0 = performance.now();
+  el.classList.add('player-walking');
+  el.classList.toggle('player-face-left', dir < 0);
+  const step = (now) => {
+    if (id !== playerWalkId) return;
+    const k = Math.min(1, (now - t0) / (dur * 1000));
+    setPlayerX(startX + (targetX - startX) * k);
+    if (k < 1) {
+      playerWalkRaf = requestAnimationFrame(step);
+    } else {
+      playerWalkRaf = 0;
+      el.classList.remove('player-walking');
+      if (done) done();
+    }
+  };
+  playerWalkRaf = requestAnimationFrame(step);
+}
+
+// Bấm vào mặt đất trong tranh → nhân vật đi tới đó (như "bấm đất để đi").
+function groundFxFromEvent(e) {
+  const rect = sceneEl.getBoundingClientRect();
+  const iw = sceneImg.naturalWidth;
+  const ih = sceneImg.naturalHeight;
+  if (!iw || !ih) return null;
+  const cw = sceneEl.clientWidth;
+  const ch = sceneEl.clientHeight;
+  const scale = Math.max(cw / iw, ch / ih);
+  const dw = iw * scale;
+  const ox = (cw - dw) / 2;
+  const fx = (e.clientX - rect.left - ox) / dw;
+  if (fx < 0.02 || fx > 0.98) return null;
+  return fx;
+}
+
+// ---------------------------------------------------------------------------
+// Vòng 4 — Dạo phố: phố dài cuộn ngang, nhân vật đi bộ từ quán này sang quán khác.
+// ---------------------------------------------------------------------------
+let strollOpen = false;
+let strollX = 0.5;
+let strollWalkId = 0;
+let strollRaf = 0;
+let strollBuilt = false;
+
+function nearestStrollStop(x) {
+  let best = null;
+  let bestD = Infinity;
+  STROLL_STOPS.forEach((s) => {
+    const d = Math.abs(s.x - x);
+    if (d < bestD) { bestD = d; best = s; }
+  });
+  return bestD <= 0.06 ? best : null;
+}
+
+function renderStrollStops() {
+  if (strollBuilt) return;
+  strollBuilt = true;
+  const wrap = $('stroll-stops');
+  const dots = $('stroll-dots');
+  STROLL_STOPS.forEach((s) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stroll-stop';
+    b.style.left = (s.x * 100) + '%';
+    b.textContent = s.label;
+    b.addEventListener('click', () => walkStrollTo(s.x));
+    wrap.appendChild(b);
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'stroll-dot';
+    d.setAttribute('aria-label', s.label);
+    d.addEventListener('click', () => walkStrollTo(s.x));
+    dots.appendChild(d);
+  });
+}
+
+function placeStroll() {
+  const el = $('stroll');
+  const strip = $('stroll-strip');
+  if (!el || !strip) return;
+  const vw = el.clientWidth;
+  const stripW = strip.offsetWidth;
+  if (!vw || !stripW) return;
+  let tx = vw / 2 - strollX * stripW;
+  tx = Math.min(0, Math.max(vw - stripW, tx));
+  strip.style.transform = 'translateX(' + tx + 'px)';
+  const p = $('stroll-player');
+  if (p) p.style.left = (tx + strollX * stripW) + 'px';
+}
+
+function updateStrollUI() {
+  const cur = nearestStrollStop(strollX);
+  document.querySelectorAll('.stroll-stop').forEach((b, i) => {
+    b.classList.toggle('current', cur === STROLL_STOPS[i]);
+  });
+  document.querySelectorAll('.stroll-dot').forEach((d, i) => {
+    d.classList.toggle('current', cur === STROLL_STOPS[i]);
+  });
+  const enter = $('btn-stroll-enter');
+  if (enter) {
+    enter.disabled = !cur;
+    enter.textContent = cur ? '🚪 Vào ' + cur.label.replace(/^[^\s]+\s/, '') : '🚪 Vào quán';
+  }
+}
+
+function cancelStrollWalk() {
+  strollWalkId++;
+  if (strollRaf) cancelAnimationFrame(strollRaf);
+  strollRaf = 0;
+  const p = $('stroll-player');
+  if (p) p.classList.remove('player-walking');
+}
+
+function walkStrollTo(targetX, done) {
+  targetX = Math.min(0.95, Math.max(0.05, targetX));
+  const dist = Math.abs(targetX - strollX);
+  if (dist < 0.01) { updateStrollUI(); if (done) done(); return; }
+  cancelStrollWalk();
+  const id = ++strollWalkId;
+  const startX = strollX;
+  const dir = Math.sign(targetX - startX);
+  const dur = Math.min(2.5, Math.max(0.7, dist / 0.22));
+  const t0 = performance.now();
+  const p = $('stroll-player');
+  if (p) {
+    p.classList.add('player-walking');
+    p.classList.toggle('player-face-left', dir < 0);
+  }
+  const step = (now) => {
+    if (id !== strollWalkId) return;
+    const k = Math.min(1, (now - t0) / (dur * 1000));
+    strollX = startX + (targetX - startX) * k;
+    placeStroll();
+    if (k < 1) {
+      strollRaf = requestAnimationFrame(step);
+    } else {
+      strollRaf = 0;
+      if (p) p.classList.remove('player-walking');
+      updateStrollUI();
+      if (done) done();
+    }
+  };
+  strollRaf = requestAnimationFrame(step);
+}
+
+function strollAdjacent(dir) {
+  if (dir > 0) {
+    for (let i = 0; i < STROLL_STOPS.length; i++) {
+      if (STROLL_STOPS[i].x > strollX + 0.02) return STROLL_STOPS[i];
+    }
+    return STROLL_STOPS[STROLL_STOPS.length - 1];
+  }
+  for (let i = STROLL_STOPS.length - 1; i >= 0; i--) {
+    if (STROLL_STOPS[i].x < strollX - 0.02) return STROLL_STOPS[i];
+  }
+  return STROLL_STOPS[0];
+}
+
+function openStroll() {
+  if (!started || isAnyModalOpen()) return;
+  closeAllPanels();
+  cancelPlayerWalk();
+  strollOpen = true;
+  strollX = Math.min(0.95, Math.max(0.05, playerX));
+  const img = $('stroll-img');
+  if (img && SCENES['pho-hoa'] && SCENES['pho-hoa'].image) img.src = SCENES['pho-hoa'].image;
+  const p = $('stroll-player');
+  if (p && !p.dataset.rendered) {
+    p.innerHTML = playerSvg();
+    p.dataset.rendered = '1';
+  }
+  const label = p && p.querySelector('.player-label');
+  if (label) label.textContent = state.playerName || 'Học trò';
+  $('stroll').classList.remove('hidden');
+  $('stroll').setAttribute('aria-hidden', 'false');
+  $('scene-bar').classList.add('hidden');
+  renderStrollStops();
+  placeStroll();
+  updateStrollUI();
+}
+
+function closeStroll(destScene) {
+  if (!strollOpen) return;
+  strollOpen = false;
+  cancelStrollWalk();
+  $('stroll').classList.add('hidden');
+  $('stroll').setAttribute('aria-hidden', 'true');
+  $('scene-bar').classList.remove('hidden');
+  if (destScene) {
+    playerEntryX = null;
+    gotoScene(destScene);
+  } else {
+    playerEntryX = strollX;
+    gotoScene('pho-hoa', true);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Chuyển cảnh
 // ---------------------------------------------------------------------------
-function positionOverlays() {
+function overlayPoint(fx, fy) {
   // object-fit: cover → ảnh hiển thị = vùng cắt giữa của ảnh gốc.
   // Đổi tỉ lệ (0–1) theo ảnh gốc thành pixel trên khung hiển thị.
   const cw = sceneEl.clientWidth;
   const ch = sceneEl.clientHeight;
   const iw = sceneImg.naturalWidth;
   const ih = sceneImg.naturalHeight;
-  if (!cw || !ch || !iw || !ih) return;
+  if (!cw || !ch || !iw || !ih) return null;
   const scale = Math.max(cw / iw, ch / ih);
   const dw = iw * scale;
   const dh = ih * scale;
   const ox = (cw - dw) / 2;
   const oy = (ch - dh) / 2;
+  return { left: ox + fx * dw, top: oy + fy * dh };
+}
+
+function positionOverlays() {
   document.querySelectorAll('#hotspots .hotspot, #scene-labels .scene-label, #figures .scene-figure').forEach((el) => {
-    const fx = parseFloat(el.dataset.fx || '0.5');
-    const fy = parseFloat(el.dataset.fy || '0.5');
-    el.style.left = (ox + fx * dw) + 'px';
-    el.style.top = (oy + fy * dh) + 'px';
+    const pt = overlayPoint(parseFloat(el.dataset.fx || '0.5'), parseFloat(el.dataset.fy || '0.5'));
+    if (!pt) return;
+    el.style.left = pt.left + 'px';
+    el.style.top = pt.top + 'px';
   });
+  placePlayer();
 }
 
 function renderScene(scene) {
@@ -447,6 +731,12 @@ function renderScene(scene) {
   // Vòng 3c: người thật trong cảnh (Lớp học: thầy đứng giảng, học trò ngồi học).
   renderFigures(scene);
 
+  // Vòng 4: nhân vật chính — vào cảnh ở giữa phố, hoặc giữ chỗ cũ khi từ Dạo phố về.
+  if (playerEntryX != null) { playerX = playerEntryX; playerEntryX = null; }
+  else playerX = 0.5;
+  renderPlayer();
+  placePlayer();
+
   if (scene.id === 'lop-hoc') updateBlackboardForSchedule();
   positionOverlays();
 }
@@ -454,6 +744,7 @@ function renderScene(scene) {
 function gotoScene(id, instant) {
   const scene = getScene(id);
   if (!instant && id === currentSceneId) return;
+  cancelPlayerWalk();
   closeAllPanels();
   if (instant) { renderScene(scene); return; }
   fadeEl.classList.add('on');
@@ -463,9 +754,7 @@ function gotoScene(id, instant) {
   }, 360);
 }
 
-function onHotspot(h) {
-  if (!started) return;
-  if (isAnyModalOpen()) return; // đang mở bảng thì đóng bảng rồi mới bấm
+function dispatchHotspot(h) {
   if (h.kind === 'goto') gotoScene(h.scene);
   else if (h.kind === 'npc') openDialogue(h.npc);
   else if (h.kind === 'exam') openExamPanel();
@@ -474,6 +763,16 @@ function onHotspot(h) {
   else if (h.kind === 'pomodoro') openPomodoro();
   else if (h.kind === 'story') openStory(STORIES[0].id);
   else if (h.kind === 'theater') openTheater();
+}
+
+function onHotspot(h) {
+  if (!started) return;
+  if (isAnyModalOpen()) return; // đang mở bảng thì đóng bảng rồi mới bấm
+  if (h.kind === 'stroll') { openStroll(); return; }
+  const tx = (typeof h.x === 'number') ? h.x : null;
+  if (tx == null || Math.abs(tx - playerX) < 0.03) { dispatchHotspot(h); return; }
+  // Vòng 4: đi bộ tới nơi rồi mới làm việc đó (gặp NPC thì dừng cách một bước).
+  walkPlayerTo(tx, () => dispatchHotspot(h), { stopShort: h.kind === 'npc' ? 0.05 : 0 });
 }
 
 // Chữ trên bảng đen trong lớp học: theo lịch giờ học thật.
@@ -1972,9 +2271,36 @@ document.querySelectorAll('#scene-bar button').forEach((b) => {
   b.addEventListener('click', () => {
     if (!started) return;
     closeAllPanels();
+    if (b.dataset.stroll) { openStroll(); return; }
     gotoScene(b.dataset.scene);
   });
 });
+
+// Vòng 4: bấm vào mặt đất trong tranh → nhân vật đi bộ tới đó.
+sceneImg.addEventListener('click', (e) => {
+  if (!started || isAnyModalOpen() || strollOpen) return;
+  const fx = groundFxFromEvent(e);
+  if (fx != null) walkPlayerTo(fx);
+});
+
+// Vòng 4: nút Dạo phố — đi tới điểm dừng trước/sau, vào quán, về phố.
+$('btn-stroll-prev').addEventListener('click', () => walkStrollTo(strollAdjacent(-1).x));
+$('btn-stroll-next').addEventListener('click', () => walkStrollTo(strollAdjacent(1).x));
+$('btn-stroll-enter').addEventListener('click', () => {
+  const cur = nearestStrollStop(strollX);
+  if (cur) closeStroll(cur.scene);
+});
+$('btn-stroll-exit').addEventListener('click', () => closeStroll());
+$('btn-stroll-close').addEventListener('click', () => closeStroll());
+$('stroll-strip').addEventListener('click', (e) => {
+  if (!strollOpen || (e.target && e.target.closest && e.target.closest('.stroll-stop'))) return;
+  const strip = $('stroll-strip');
+  const rect = strip.getBoundingClientRect();
+  if (!rect.width) return;
+  const fx = (e.clientX - rect.left) / rect.width;
+  if (fx >= 0.02 && fx <= 0.98) walkStrollTo(fx);
+});
+$('stroll-img').addEventListener('load', () => { if (strollOpen) placeStroll(); });
 
 $('btn-study').addEventListener('click', () => {
   if (!started) return;
@@ -2055,10 +2381,24 @@ $('study-content').addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeAllPanels();
+  if (e.key === 'Escape') {
+    if (strollOpen) { closeStroll(); return; }
+    closeAllPanels();
+    return;
+  }
+  // Vòng 4: phím ← → (hoặc A D) để đi bộ. Không bắt phím khi đang gõ tên.
+  if (!started || isAnyModalOpen() || strollOpen) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+    e.preventDefault();
+    walkPlayerTo(playerX - 0.1);
+  } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+    e.preventDefault();
+    walkPlayerTo(playerX + 0.1);
+  }
 });
 
-window.addEventListener('resize', positionOverlays);
+window.addEventListener('resize', () => { positionOverlays(); if (strollOpen) placeStroll(); });
 sceneImg.addEventListener('load', positionOverlays);
 
 // Thi xong (sự kiện từ gradeExam): tải lại save, cập nhật HUD, báo thăng cấp.

@@ -26,6 +26,19 @@ export const PORTRAIT_FALLBACK = {
 
 export const SCENE_ORDER = ['pho-hoa', 'quan-tra', 'quan-mi', 'hieu-thuoc', 'khach-diem', 'tiem-bach-hoa', 'hi-vien', 'cong-truong', 'lop-hoc', 'truong-thi', 'san-doc-sach'];
 
+// Vòng 4 — Dạo phố: các điểm dừng dọc tranh panorama Phố Hoa (x = vị trí
+// trong tranh, trùng vị trí điểm nóng của quán đó). Nhân vật đi bộ dọc phố,
+// tới điểm dừng thì bấm "Vào quán" để vào cảnh quán.
+export const STROLL_STOPS = [
+  { id: 'quan-tra', x: 0.15, label: '🍵 Quán trà', scene: 'quan-tra' },
+  { id: 'hieu-thuoc', x: 0.28, label: '💊 Hiệu thuốc', scene: 'hieu-thuoc' },
+  { id: 'hi-vien', x: 0.35, label: '🎭 Hí viện', scene: 'hi-vien' },
+  { id: 'cong-truong', x: 0.50, label: '🚪 Cổng trường', scene: 'cong-truong' },
+  { id: 'khach-diem', x: 0.60, label: '🏮 Khách điếm', scene: 'khach-diem' },
+  { id: 'tiem-bach-hoa', x: 0.75, label: '🛍️ Tiệm bách hoá', scene: 'tiem-bach-hoa' },
+  { id: 'quan-mi', x: 0.90, label: '🍜 Quán mì', scene: 'quan-mi' }
+];
+
 export const SCENES = {
   'pho-hoa': {
     id: 'pho-hoa',
@@ -41,7 +54,8 @@ export const SCENES = {
       { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
       { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
       { id: 'theater', x: 0.35, y: 0.55, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
-      { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
+      { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' },
+      { id: 'stroll', x: 0.50, y: 0.90, label: '🚶 Dạo phố', kind: 'stroll' }
     ],
     figures: [
       { id: 'seller', x: 0.84, y: 0.86, kind: 'npc', npc: 'seller', label: 'Cô Bán Bánh', robe: '#b03a2e', hat: 'bun', apron: true, prop: 'basket' },

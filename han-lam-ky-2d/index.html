@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/style.css?v=20261129n">
+<link rel="stylesheet" href="./css/style.css?v=20261129o">
 </head>
 <body>
 
@@ -23,6 +23,7 @@
     <div id="street-chip"></div>
   </div>
   <div id="figures"></div>
+  <div id="player" class="player-char hidden" data-fx="0.5" data-fy="0.85"></div>
   <div id="scene-labels"></div>
   <div id="hotspots"></div>
   <div id="scene-fade"></div>
@@ -41,6 +42,27 @@
   <button type="button" data-scene="lop-hoc">📖 Lớp học</button>
   <button type="button" data-scene="truong-thi">🏛️ Trường thi</button>
   <button type="button" data-scene="san-doc-sach">🌳 Sân đọc sách</button>
+  <button type="button" data-stroll="1">🚶 Dạo phố</button>
+</div>
+
+<!-- Dạo phố (vòng 4): phố dài cuộn ngang, nhân vật đi bộ từ quán này sang quán khác -->
+<div id="stroll" class="hidden" aria-hidden="true">
+  <div id="stroll-strip">
+    <img id="stroll-img" alt="Phố Hoa lúc hoàng hôn">
+    <div id="stroll-stops"></div>
+  </div>
+  <div id="stroll-player" class="player-char"></div>
+  <div id="stroll-top">
+    <span id="stroll-title">🚶 Dạo phố Hoa</span>
+    <div id="stroll-dots"></div>
+    <button id="btn-stroll-close" type="button" aria-label="Đóng Dạo phố">✕</button>
+  </div>
+  <div id="stroll-bottom">
+    <button id="btn-stroll-prev" type="button">‹ Điểm trước</button>
+    <button id="btn-stroll-enter" type="button">🚪 Vào quán</button>
+    <button id="btn-stroll-next" type="button">Điểm sau ›</button>
+    <button id="btn-stroll-exit" type="button">↩ Về Phố Hoa</button>
+  </div>
 </div>
 
 <!-- HUD -->
@@ -66,7 +88,8 @@
 <div id="help-panel" class="panel hidden">
   <b>Cách chơi:</b> Bấm vào các điểm sáng trong tranh để đi tới nơi khác hoặc trò chuyện với người trong làng. Thanh địa điểm dưới cùng chuyển cảnh nhanh. Gặp thầy đồ để học bài vỡ lòng, vào trường thi để thi thăng cấp.
   <br><b>Thi cử:</b> Mỗi kỳ thi 5 câu, trả lời đúng ít nhất 4 câu mới đỗ và thăng cấp — XP nhiều cũng không tự lên cấp.
-  <br><b>Mới:</b> 🏮 Màn hình bắt đầu mới: nền tranh cổng trường, thẻ Giờ học tới, lộ trình lớp, bảng vàng của con, bấm vào thẳng từng nơi trong làng · 🌆 Phố Hoa có đèn lồng nhấp nháy, người qua đường đi lại và chip đếm người đã gặp · 🎭 Hí viện: đóng vai trong 2 vở kịch HSK 1 (Bữa cơm gia đình, Mua hàng ở chợ) — diễn sai được sửa ngay, diễn hết vở khán giả vỗ tay · 🏪 Phố Hoa có thêm 3 quán: 💊 Hiệu thuốc (Ông Lang), 🏮 Khách điếm (Cô Chủ Trọ), 🛍️ Tiệm bách hoá (Chị Hàng Tạp) — gọi món bằng tiếng Trung như các quán cũ · 🎓 Giờ giảng một chữ mỗi 15 phút + nghe lại 16 bài giảng (trong lớp học) · 📝 Đề ngắn đầu giờ 15 phút đầu mỗi giờ, có câu nghe (ở trường thi) · 📚 Truyện đọc theo cấp (trong lớp học và Sổ học tập) · 🎧 Góc nghe: thanh điệu, hội thoại, nghe chép · 📖 Kệ mẫu câu HSK 1 · 📝 Bài về nhà sau mỗi bài vỡ lòng · 🔔 Nhắc tôi trước giờ học 5 phút (chỉ báo khi trang còn mở) · ⏱️ Sân đọc sách Pomodoro 25 phút (sau cổng trường) · 🔴 Dấu son: mỗi hoạt động một dấu một ngày trong Sổ học tập.
+  <br><b>Đi bộ:</b> Bấm vào điểm sáng hoặc bấm vào mặt đất trong tranh, nhân vật của bạn sẽ đi bộ tới đó rồi mới vào quán / gặp người. Bấm phím ← → (hoặc A D) để đi bộ. 🚶 Dạo phố: bấm nút "Dạo phố" ở thanh địa điểm để đi bộ dọc Phố Hoa, tới điểm dừng thì bấm "Vào quán".
+  <br><b>Mới:</b> 🏮 Màn hình bắt đầu mới: nền tranh cổng trường, thẻ Giờ học tới, lộ trình lớp, bảng vàng của con, bấm vào thẳng từng nơi trong làng · 🚶 Nhân vật chính đi bộ thật trong cảnh + Dạo phố dọc Phố Hoa · 🌆 Phố Hoa có đèn lồng nhấp nháy, người qua đường đi lại và chip đếm người đã gặp · 🎭 Hí viện: đóng vai trong 2 vở kịch HSK 1 (Bữa cơm gia đình, Mua hàng ở chợ) — diễn sai được sửa ngay, diễn hết vở khán giả vỗ tay · 🏪 Phố Hoa có thêm 3 quán: 💊 Hiệu thuốc (Ông Lang), 🏮 Khách điếm (Cô Chủ Trọ), 🛍️ Tiệm bách hoá (Chị Hàng Tạp) — gọi món bằng tiếng Trung như các quán cũ · 🎓 Giờ giảng một chữ mỗi 15 phút + nghe lại 16 bài giảng (trong lớp học) · 📝 Đề ngắn đầu giờ 15 phút đầu mỗi giờ, có câu nghe (ở trường thi) · 📚 Truyện đọc theo cấp (trong lớp học và Sổ học tập) · 🎧 Góc nghe: thanh điệu, hội thoại, nghe chép · 📖 Kệ mẫu câu HSK 1 · 📝 Bài về nhà sau mỗi bài vỡ lòng · 🔔 Nhắc tôi trước giờ học 5 phút (chỉ báo khi trang còn mở) · ⏱️ Sân đọc sách Pomodoro 25 phút (sau cổng trường) · 🔴 Dấu son: mỗi hoạt động một dấu một ngày trong Sổ học tập.
   <br><b>Phím tắt:</b> Esc đóng bảng.
   <br><small>Bản 2D vẽ tay: tranh nền minh họa cho game. © Nông Quang Vinh</small>
 </div>
@@ -197,6 +220,6 @@
 
 <div id="copyright">© Nông Quang Vinh</div>
 
-<script type="module" src="./js/main.js?v=20261129p"></script>
+<script type="module" src="./js/main.js?v=20261129q"></script>
 </body>
 </html>
