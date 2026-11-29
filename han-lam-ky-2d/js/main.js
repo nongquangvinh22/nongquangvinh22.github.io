@@ -16,7 +16,7 @@ import {
 } from './dialogue.js';
 import { buildExam, gradeExam, buildQuickQuiz, gradeQuickQuiz, quickQuizWindow } from './exam.js';
 import { openCalligraphy } from './calligraphy.js';
-import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129k';
+import { SCENES, SCENE_ORDER, getScene, PORTRAIT_FALLBACK } from './scenes.js?v=20261129m';
 import { loadSceneImages, PORTRAIT_URLS } from './imgloader.js?v=20261129f';
 
 // ---------------------------------------------------------------------------
@@ -127,9 +127,26 @@ function updateStreetChip() {
 
 // Vòng 3b: người đi lại ở MỌI cảnh — số người theo scene.life.walkers (1–3),
 // tốc độ/vị trí/màu theo chỉ số (đã định sẵn trong CSS: walker-1/2/3).
-const WALKER_COLORS = ['#2e3a4d', '#4a2e2e', '#2e4034'];
-function walkerSvg(color) {
-  return '<svg viewBox="0 0 40 84" aria-hidden="true"><path d="M13 10 L20 1 L27 10 Z" fill="' + color + '"/><circle cx="20" cy="15" r="6.5" fill="' + color + '"/><path d="M13 24 Q20 20 27 24 L31 60 Q32 72 30 82 L10 82 Q8 72 9 60 Z" fill="' + color + '"/></svg>';
+// Vòng 3c: người đi lại là NGƯỜI THẬT (nón, mặt, áo màu, thắt lưng, giày),
+// không còn bóng đen bán trong suốt như bóng ma.
+const WALKER_PALETTES = [
+  { robe: '#a83226', hat: '#d9b96a', skin: '#f2c89b', sash: '#7a1f16' },
+  { robe: '#2e4a6b', hat: '#3a2e26', skin: '#eec39a', sash: '#c9a227' },
+  { robe: '#3d6b4f', hat: '#d9b96a', skin: '#f2c89b', sash: '#2c4f38' }
+];
+function walkerSvg(p) {
+  return '<svg viewBox="0 0 40 84" aria-hidden="true">'
+    + '<path d="M5 15 Q20 3 35 15 L31 16 L9 16 Z" fill="' + p.hat + '"/>'
+    + '<path d="M12 14 L20 4 L28 14 Z" fill="' + p.hat + '"/>'
+    + '<circle cx="20" cy="20" r="6" fill="' + p.skin + '"/>'
+    + '<path d="M13 28 Q20 25 27 28 L31 60 Q32 72 30 82 L10 82 Q8 72 9 60 Z" fill="' + p.robe + '"/>'
+    + '<path d="M17 28 L20 34 L23 28" fill="none" stroke="' + p.sash + '" stroke-width="1.5"/>'
+    + '<path d="M11 45 L29 45" stroke="' + p.sash + '" stroke-width="2"/>'
+    + '<path d="M13 30 L9 50" stroke="' + p.robe + '" stroke-width="4" stroke-linecap="round"/>'
+    + '<path d="M27 30 L31 50" stroke="' + p.robe + '" stroke-width="4" stroke-linecap="round"/>'
+    + '<ellipse cx="15" cy="82" rx="4" ry="2" fill="#3a2e26"/>'
+    + '<ellipse cx="25" cy="82" rx="4" ry="2" fill="#3a2e26"/>'
+    + '</svg>';
 }
 function renderLife(scene) {
   const life = $('scene-life');
@@ -148,7 +165,7 @@ function renderLife(scene) {
     for (let i = 0; i < n; i++) {
       const w = document.createElement('div');
       w.className = 'walker walker-' + (i + 1);
-      w.innerHTML = walkerSvg(WALKER_COLORS[i % WALKER_COLORS.length]);
+      w.innerHTML = walkerSvg(WALKER_PALETTES[i % WALKER_PALETTES.length]);
       wrap.appendChild(w);
     }
   }
@@ -254,6 +271,55 @@ function awardStampToast(activityId, label) {
   } catch (_err) { /* bỏ qua */ }
 }
 
+// Vòng 3c: người thật trong Lớp học — thầy đứng giảng bên bảng, học trò
+// ngồi học ở bàn. Bấm vào từng người để nói chuyện (như hotspot NPC).
+function figureSvg(f) {
+  if (f.kind === 'teacher') {
+    return '<svg viewBox="0 0 60 110" aria-hidden="true">'
+      + '<path d="M18 16 Q30 6 42 16 L40 23 L20 23 Z" fill="#26221f"/>'
+      + '<circle cx="30" cy="12" r="3.5" fill="#26221f"/>'
+      + '<circle cx="30" cy="27" r="9" fill="#f2c89b"/>'
+      + '<path d="M24 33 Q30 46 36 33 Q33 41 30 41 Q27 41 24 33 Z" fill="#f5f2ea"/>'
+      + '<circle cx="26" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
+      + '<circle cx="34" cy="26" r="3.5" fill="none" stroke="#3a2e26" stroke-width="1.2"/>'
+      + '<path d="M29.5 26 L30.5 26" stroke="#3a2e26" stroke-width="1.2"/>'
+      + '<path d="M20 38 Q30 34 40 38 L46 96 Q47 106 44 108 L16 108 Q13 106 14 96 Z" fill="#2e3a4d"/>'
+      + '<path d="M26 39 L30 45 L34 39" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
+      + '<path d="M18 62 L42 62" stroke="#c9a227" stroke-width="2.5"/>'
+      + '<path d="M40 42 L52 30" stroke="#2e3a4d" stroke-width="4" stroke-linecap="round"/>'
+      + '<path d="M52 30 L58 14" stroke="#8a6a45" stroke-width="2" stroke-linecap="round"/>'
+      + '<path d="M20 42 L12 58" stroke="#2e3a4d" stroke-width="4" stroke-linecap="round"/>'
+      + '<ellipse cx="22" cy="108" rx="5" ry="2" fill="#3a2e26"/>'
+      + '<ellipse cx="38" cy="108" rx="5" ry="2" fill="#3a2e26"/>'
+      + '</svg>';
+  }
+  const robe = f.robe || '#2e4a6b';
+  return '<svg viewBox="0 0 60 56" aria-hidden="true">'
+    + '<circle cx="30" cy="8" r="4" fill="#26221f"/>'
+    + '<circle cx="30" cy="15" r="8" fill="#f2c89b"/>'
+    + '<path d="M16 31 Q30 25 44 31 L48 52 L12 52 Z" fill="' + robe + '"/>'
+    + '<path d="M26 31 L30 36 L34 31" fill="none" stroke="#c9a227" stroke-width="1.5"/>'
+    + '<rect x="23" y="39" width="14" height="6" rx="1" fill="#fdf6e3" stroke="#c9a227" stroke-width="0.8"/>'
+    + '<rect x="4" y="45" width="52" height="10" rx="2" fill="#8a6a45"/>'
+    + '<rect x="4" y="45" width="52" height="3" rx="1.5" fill="#a08055"/>'
+    + '</svg>';
+}
+function renderFigures(scene) {
+  const el = $('figures');
+  if (!el) return;
+  el.innerHTML = '';
+  (scene.figures || []).forEach((f) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scene-figure figure-' + f.kind;
+    btn.dataset.fx = f.x;
+    btn.dataset.fy = f.y;
+    btn.innerHTML = figureSvg(f) + '<span class="figure-label">' + escapeHtml(f.label) + '</span>';
+    btn.addEventListener('click', () => onHotspot({ kind: 'npc', npc: f.npc }));
+    el.appendChild(btn);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Chuyển cảnh
 // ---------------------------------------------------------------------------
@@ -270,7 +336,7 @@ function positionOverlays() {
   const dh = ih * scale;
   const ox = (cw - dw) / 2;
   const oy = (ch - dh) / 2;
-  document.querySelectorAll('#hotspots .hotspot, #scene-labels .scene-label').forEach((el) => {
+  document.querySelectorAll('#hotspots .hotspot, #scene-labels .scene-label, #figures .scene-figure').forEach((el) => {
     const fx = parseFloat(el.dataset.fx || '0.5');
     const fy = parseFloat(el.dataset.fy || '0.5');
     el.style.left = (ox + fx * dw) + 'px';
@@ -314,6 +380,9 @@ function renderScene(scene) {
   // Vòng 3b: lớp sinh khí — người đi lại ở mọi cảnh (số người theo scene.life),
   // đèn lồng + chip đếm người chỉ có ở Phố Hoa.
   renderLife(scene);
+
+  // Vòng 3c: người thật trong cảnh (Lớp học: thầy đứng giảng, học trò ngồi học).
+  renderFigures(scene);
 
   if (scene.id === 'lop-hoc') updateBlackboardForSchedule();
   positionOverlays();

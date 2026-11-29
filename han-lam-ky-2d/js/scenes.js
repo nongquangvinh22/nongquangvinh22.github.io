@@ -141,13 +141,17 @@ export const SCENES = {
     name: 'Lớp học',
     image: './assets/scenes/lop-hoc.jpg',
     hotspots: [
-      { id: 'teacher', x: 0.80, y: 0.72, label: '👨‍🏫 Thầy Đồ Lâm', kind: 'npc', npc: 'teacher' },
-      { id: 'student1', x: 0.20, y: 0.62, label: 'Học trò An', kind: 'npc', npc: 'student1' },
-      { id: 'student2', x: 0.38, y: 0.70, label: 'Học trò Bình', kind: 'npc', npc: 'student2' },
-      { id: 'student3', x: 0.55, y: 0.66, label: 'Học trò Cường', kind: 'npc', npc: 'student3' },
       { id: 'lecture', x: 0.12, y: 0.30, label: '🎓 Nghe giảng', kind: 'lecture', npc: null },
       { id: 'story', x: 0.95, y: 0.30, label: '📚 Đọc truyện', kind: 'story', npc: null },
       { id: 'exit', x: 0.04, y: 0.50, label: '🚪 Ra cổng trường', kind: 'goto', scene: 'cong-truong' }
+    ],
+    // Người thật trong lớp (thay cho chấm đỏ): thầy đứng giảng bên bảng,
+    // 3 học trò ngồi học ở bàn. Bấm vào từng người để nói chuyện.
+    figures: [
+      { id: 'teacher', x: 0.14, y: 0.60, kind: 'teacher', npc: 'teacher', label: 'Thầy Đồ Lâm' },
+      { id: 'student1', x: 0.30, y: 0.66, kind: 'student', npc: 'student1', label: 'An', robe: '#2e4a6b' },
+      { id: 'student2', x: 0.48, y: 0.72, kind: 'student', npc: 'student2', label: 'Bình', robe: '#b03a2e' },
+      { id: 'student3', x: 0.66, y: 0.68, kind: 'student', npc: 'student3', label: 'Cường', robe: '#3d6b4f' }
     ],
     // Bảng đen trong tranh đang TRỐNG — game ghi chữ bài học lên.
     // id 'blackboard-text': main.js cập nhật nội dung mỗi khi gặp thầy.
