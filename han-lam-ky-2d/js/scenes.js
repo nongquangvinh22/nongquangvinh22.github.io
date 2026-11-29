@@ -40,7 +40,7 @@ export const SCENES = {
       { id: 'pharmacy', x: 0.28, y: 0.88, label: '💊 Hiệu thuốc', kind: 'goto', scene: 'hieu-thuoc' },
       { id: 'inn', x: 0.60, y: 0.88, label: '🏮 Khách điếm', kind: 'goto', scene: 'khach-diem' },
       { id: 'store', x: 0.75, y: 0.55, label: '🛍️ Tiệm bách hoá', kind: 'goto', scene: 'tiem-bach-hoa' },
-      { id: 'theater', x: 0.05, y: 0.62, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
+      { id: 'theater', x: 0.35, y: 0.55, label: '🎭 Hí viện', kind: 'goto', scene: 'hi-vien' },
       { id: 'courier', x: 0.42, y: 0.76, label: '✉️ Anh Đưa Thư', kind: 'npc', npc: 'courier' },
       { id: 'to-school', x: 0.50, y: 0.66, label: '🚪 Đi đến trường học', kind: 'goto', scene: 'cong-truong' }
     ],
