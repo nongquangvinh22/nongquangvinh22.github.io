@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="NQV Video Vault — nhập, kiểm tra và xuất lại video gốc ngay trên thiết bị.">
+<title>NQV Video Vault</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<main class="shell">
+<header class="topbar">
+<a class="brand" href="#top"><span class="brand-mark">NQ</span><span class="brand-copy"><strong>NQV VIDEO VAULT</strong><small>ORIGINAL MEDIA DESK</small></span></a>
+<span class="local-pill"><i></i> XỬ LÝ TRÊN THIẾT BỊ</span>
+</header>
+<section class="hero" id="top">
+<div class="eyebrow"><span class="eyebrow-line"></span> YOUR FILES. YOUR QUALITY.</div>
+<h1>Giữ trọn video<br><span>chất lượng gốc.</span></h1>
+<p class="hero-text">Nhập video bạn sở hữu hoặc được phép sử dụng, xem thông tin độ phân giải và xuất lại nguyên tệp — không nén, không chuyển mã, không tải tệp lên máy chủ.</p>
+<div class="hero-stats"><div><strong>4K</strong><span>Nhận diện độ phân giải</span></div><div><strong>0%</strong><span>Nén lại video</span></div><div><strong>LOCAL</strong><span>Không gửi tệp đi nơi khác</span></div></div>
+</section>
+<section class="workspace" aria-label="Khu vực nhập video">
+<div class="section-heading"><div><span class="section-kicker">01 / IMPORT</span><h2>Thêm video của bạn</h2></div><span class="format-note">MP4 · MOV · M4V · WEBM · định dạng trình duyệt hỗ trợ</span></div>
+<label class="dropzone" id="dropzone" for="fileInput">
+<input id="fileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" multiple>
+<span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<strong>Chọn video để bắt đầu</strong><span>Kéo thả tệp vào đây hoặc chạm để duyệt trong thiết bị</span><em>Hỗ trợ chọn nhiều video cùng lúc</em>
+</label>
+<div class="toolbar"><div class="item-count"><span class="count-dot"></span><span id="countLabel">Chưa có video</span></div><button class="text-button" id="clearButton" type="button" disabled>Giải phóng danh sách</button></div>
+<div class="empty-state" id="emptyState"><div class="empty-symbol">▶</div><strong>Thư viện đang trống</strong><span>Video đã chọn sẽ xuất hiện tại đây.</span></div>
+<div class="video-grid" id="videoGrid" aria-live="polite"></div>
+</section>
+<section class="how-section">
+<div class="section-heading"><div><span class="section-kicker">02 / HOW IT WORKS</span><h2>Đơn giản, không làm giảm chất lượng</h2></div></div>
+<div class="steps">
+<article class="step-card"><span>01</span><div><strong>Nhập tệp gốc</strong><p>Chọn video đã lưu trên điện thoại hoặc máy tính. Có thể chọn nhiều tệp.</p></div></article>
+<article class="step-card"><span>02</span><div><strong>Kiểm tra thông tin</strong><p>Trang đọc metadata để hiển thị độ phân giải, dung lượng và thời lượng nếu trình duyệt hỗ trợ.</p></div></article>
+<article class="step-card"><span>03</span><div><strong>Xuất lại nguyên tệp</strong><p>Tải xuống chính tệp đã chọn. Không upscale, không encode và không thay đổi chất lượng video.</p></div></article>
+</div></section>
+<section class="notice-panel"><div class="notice-icon">i</div><div><strong>Lưu ý về TikTok và Douyin</strong><p>Trang này không trích xuất video từ liên kết nền tảng, không xóa watermark và không vượt cơ chế tải xuống. Với video của chính bạn, hãy dùng bản gốc trong thư viện/thiết bị hoặc công cụ xuất dữ liệu chính thức của tài khoản, sau đó nhập tệp vào đây. Chất lượng 4K chỉ có thể giữ nguyên khi tệp nguồn thực sự là 4K.</p></div></section>
+<footer class="footer"><span>© 2026 NQV VIDEO VAULT</span><span>Bản quyền Nông Quang Vinh</span><span class="footer-lock">LOCAL-FIRST · PRIVATE BY DESIGN</span></footer>
+</main>
+<script src="./app.js" defer></script>
+</body>
+</html>
