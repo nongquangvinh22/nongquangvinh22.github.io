@@ -1,4 +1,4 @@
-name: Patch Qua Duong base path
+name: Patch Qua Duong base path v2
 on:
   push:
     paths:
@@ -11,18 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Va duong dan /qua-duong
+      - name: Va duong dan
         run: |
           set -e
-          grep -o '"/assets/[^"]*"' qua-duong/_expo/static/js/web/*.js | head -5 || true
-          grep -c 'qua-duong' qua-duong/_expo/static/js/web/*.js || true
           sed -i 's|"/assets/|"/qua-duong/assets/|g; s|"/_expo/|"/qua-duong/_expo/|g' qua-duong/_expo/static/js/web/*.js
-          sed -i "s|'./_expo/|'/qua-duong/_expo/|g; s|\"./_expo/|\"/qua-duong/_expo/|g" qua-duong/index.html
-          grep -o 'src="[^"]*"' qua-duong/index.html || true
-          perl -0777 -i -pe 's|<script src="/qua-duong|<script>if(location.pathname.indexOf("/qua-duong")===0){history.replaceState(null,"","/");setTimeout(function(){history.replaceState(null,"","/qua-duong/")},2500)}</script><script src="/qua-duong| unless /setTimeout/' qua-duong/index.html
+          perl -0777 -i -pe 's{\./_expo/}{/qua-duong/_expo/}g' qua-duong/index.html
+          perl -0777 -i -pe 's{<script src="/qua-duong}{<script>if(location.pathname.indexOf("/qua-duong")===0){history.replaceState(null,"","/");setTimeout(function(){history.replaceState(null,"","/qua-duong/")},2500)}</script><script src="/qua-duong} unless /setTimeout/' qua-duong/index.html
+          grep -o 'src="[^"]*"' qua-duong/index.html
+          grep -c setTimeout qua-duong/index.html
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A qua-duong
           git diff --cached --stat
-          git commit -m "Va base path /qua-duong cho game Qua Duong" || echo "khong co thay doi"
+          git commit -m "Va base path /qua-duong cho game Qua Duong v2" || echo "khong co thay doi"
           git push
