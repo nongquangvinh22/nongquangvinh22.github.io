@@ -1,0 +1,26 @@
+name: Deploy Qua Duong
+on:
+  push:
+    paths:
+      - qua-duong-viet-nam.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Giai nen game
+        run: |
+          set -e
+          unzip -o qua-duong-viet-nam.zip
+          test -f qua-duong/index.html
+          grep -o 'src="[^"]*"' qua-duong/index.html || true
+          sed -i 's|"/_expo/|"./_expo/|g; s|"/assets/|"./assets/|g; s|"/favicon|"./favicon|g' qua-duong/index.html
+          rm qua-duong-viet-nam.zip
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A qua-duong qua-duong-viet-nam.zip
+          git commit -m "Deploy game Qua Duong Viet Nam vao qua-duong/"
+          git push
