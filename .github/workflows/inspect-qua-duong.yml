@@ -1,4 +1,4 @@
-name: Patch Qua Duong base path v3
+name: Patch Qua Duong v4
 on:
   push:
     paths:
@@ -11,17 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Va duong dan v3
+      - name: Va v4
         run: |
           set -e
-          grep -o '"/qua-duong/assets/[^"]*"' qua-duong/_expo/static/js/web/*.js | head -5 || true
-          grep -o '"/assets/[^"]*"' qua-duong/_expo/static/js/web/*.js | head -5 || true
-          perl -0777 -i -pe 's{;setTimeout\(function\(\)\{history\.replaceState\(null,"","/qua-duong/"\)\},2500\)}{}' qua-duong/index.html
-          perl -0777 -i -pe 's{<script src="/qua-duong}{<script>window.addEventListener("error",function(e){document.title="ERR:"+(e.message||e.type)});window.addEventListener("unhandledrejection",function(e){document.title="REJ:"+e.reason})</script><script src="/qua-duong} unless /ERR:/' qua-duong/index.html
-          grep -o 'src="[^"]*"' qua-duong/index.html
+          grep -o "'/assets/[^']*'" qua-duong/_expo/static/js/web/*.js | head -5 || true
+          grep -o 'assets/[^"]*' qua-duong/index.html | head -5 || true
+          sed -i "s|'/assets/|'/qua-duong/assets/|g; s|\"/assets/|\"/qua-duong/assets/|g" qua-duong/_expo/static/js/web/*.js
+          perl -0777 -i -pe 's{<head>}{<head><base href="/qua-duong/">} unless /<base/' qua-duong/index.html
+          perl -0777 -i -pe 's{document\.title="REJ:"\+e\.reason}{document.title="REJ:"+JSON.stringify(e.reason&&e.reason.message||e.reason)+"|"+(e.reason&&e.reason.target&&(e.reason.target.src||e.reason.target.href)||"")}' qua-duong/index.html
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A qua-duong
           git diff --cached --stat
-          git commit -m "Va base path Qua Duong v3" || echo "khong co thay doi"
+          git commit -m "Va Qua Duong v4 base href" || echo "khong co thay doi"
           git push
