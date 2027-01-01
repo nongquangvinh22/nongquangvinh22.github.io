@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Phố Đi Bộ 3D — Game khu phố cà phê & quán ăn | © Nông Quang Vinh</title>
+<meta name="description" content="Phố Đi Bộ 3D: game web nhiều người chơi mô phỏng cùng NPC trong khu phố đi bộ. Đóng vai khách hàng, chủ quán cà phê, nhân viên, pha chế, đầu bếp và chủ quán ăn. Chơi dọc hoặc ngang trên mọi thiết bị, đăng nhập lưu tiến trình. © Nông Quang Vinh">
+<meta name="keywords" content="game phố đi bộ 3D, game quán cà phê, game quán ăn, game nhập vai khu phố, NQV, Nông Quang Vinh">
+<meta name="author" content="Nông Quang Vinh">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Phố Đi Bộ 3D — © Nông Quang Vinh">
+<meta property="og:description" content="Vào khu phố đi bộ 3D: làm khách, chủ quán, pha chế, đầu bếp cùng nhiều người chơi mô phỏng và NPC.">
+<meta name="theme-color" content="#1b2340">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏮</text></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Phố Đi Bộ 3D","author":{"@type":"Person","name":"Nông Quang Vinh"},"inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game"}</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#10162e;color:#fff}
+#scene{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:5;background:rgba(16,22,46,.72);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.22);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#hud{top:calc(10px + env(safe-area-inset-top));left:10px;padding:10px 14px;max-width:min(92vw,430px)}
+#hud h1{font-size:20px;margin:0 0 2px}#hud p{margin:2px 0;font-size:13px;opacity:.92}.money{color:#ffd166;font-weight:800}
+#login{inset:0;margin:auto;width:min(92vw,420px);height:max-content;padding:24px;text-align:center;z-index:20}
+#login h1{margin:0;font-size:34px}#login p{opacity:.9;line-height:1.5}input,select{width:100%;padding:13px 14px;margin:7px 0;border-radius:14px;border:1px solid #ffffff44;background:#ffffff18;color:#fff;font-size:16px}select option{color:#111}
+button{border:0;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#ffb703,#fb7185);color:#241126;box-shadow:0 6px 20px #0005}button:active{transform:scale(.96)}
+#login button{width:100%;margin-top:10px}.small{font-size:12px;opacity:.75}
+#actions{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#actions button{min-width:150px}.ghost{background:#ffffff22;color:#fff;border:1px solid #ffffff33;box-shadow:none}
+#toast{left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:11px 16px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;max-width:92vw;text-align:center;z-index:15}
+#joy{left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;touch-action:none;z-index:6}
+#knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffb703 55%,#fb7185);box-shadow:0 8px 22px #0007}
+#chat{left:10px;top:150px;padding:9px 12px;width:min(78vw,340px);font-size:13px;line-height:1.45}
+#chat b{color:#ffd166}
+@media (max-width:640px){#hud{padding:8px 11px}#hud h1{font-size:17px}#chat{display:none}#actions button{min-width:128px;padding:11px 13px}}
+@media (orientation:landscape) and (max-height:520px){#hud{max-width:360px}#chat{display:none}#joy{width:104px;height:104px}#knob{left:29px;top:29px;width:46px;height:46px}}
+</style>
+</head>
+<body>
+<div id="scene" aria-label="Khu phố đi bộ 3D"></div>
+
+<section id="login" class="panel">
+  <div style="font-size:52px">🏮</div>
+  <h1>Phố Đi Bộ 3D</h1>
+  <p>Khu phố sống động với quán cà phê, quán ăn, người chơi mô phỏng và NPC. Chọn vai của bạn, kiếm tiền, phục vụ khách và xây dựng danh tiếng!</p>
+  <input id="name" maxlength="24" placeholder="Tên người chơi" autocomplete="nickname">
+  <select id="role">
+    <option value="khach">🧑 Khách hàng</option>
+    <option value="chu-cafe">☕ Chủ quán cà phê</option>
+    <option value="pha-che">🥤 Nhân viên pha chế</option>
+    <option value="chu-an">🍜 Chủ quán ăn</option>
+    <option value="dau-bep">👨‍🍳 Đầu bếp</option>
+    <option value="phuc-vu">🛎️ Nhân viên phục vụ</option>
+  </select>
+  <button id="start">Vào khu phố</button>
+  <p class="small">Đăng nhập lưu trên trình duyệt này · Chơi dọc/ngang mọi thiết bị<br>© Nông Quang Vinh</p>
+</section>
+
+<header id="hud" class="panel" hidden>
+  <h1>🏮 Phố Đi Bộ 3D</h1>
+  <p><b id="who"></b> · <span id="roleText"></span></p>
+  <p>💰 <span class="money" id="money">0</span> xu · ⭐ <span id="rep">0</span> danh tiếng · 👥 <span id="online">0</span> người trong phố</p>
+  <p id="quest">Nhiệm vụ: đi tới quán gần nhất và bấm Tương tác.</p>
+</header>
+
+<aside id="chat" class="panel" hidden></aside>
+
+<nav id="actions" class="panel" hidden>
+  <button id="interact">✨ Tương tác (E)</button>
+  <button id="work" class="ghost">💼 Làm việc / Mua món</button>
+  <button id="camera" class="ghost">🎥 Đổi góc camera</button>
+  <button id="logout" class="ghost">Đăng xuất</button>
+</nav>
+
+<div id="joy" class="panel" hidden><div id="knob"></div></div>
+<div id="toast" class="panel"></div>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const roles={'khach':'Khách hàng','chu-cafe':'Chủ quán cà phê','pha-che':'Nhân viên pha chế','chu-an':'Chủ quán ăn','dau-bep':'Đầu bếp','phuc-vu':'Nhân viên phục vụ'};
+let save=JSON.parse(localStorage.getItem('pho-di-bo-save')||'null')||{name:'',role:'khach',money:500,rep:0,served:0,x:0,z:8};
+if(save.name){$('name').value=save.name;$('role').value=save.role}
+function persist(){localStorage.setItem('pho-di-bo-save',JSON.stringify(save))}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2800)}
+function hud(){$('who').textContent=save.name;$('roleText').textContent=roles[save.role];$('money').textContent=save.money.toLocaleString('vi-VN');$('rep').textContent=save.rep;$('online').textContent=people.length+1}
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87b7e8);scene.fog=new THREE.Fog(0x87b7e8,70,190);
+const camera=new THREE.PerspectiveCamera(58,1,.1,220);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445577,1.5));
+const sun=new THREE.DirectionalLight(0xffe3a3,2.2);sun.position.set(25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+function box(w,h,d,c,x=0,y=0,z=0,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+function cyl(rt,rb,h,c,x=0,y=0,z=0,parent=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+function textSprite(text,color='#fff',bg='#1b2340'){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.beginPath();g.roundRect(8,18,496,92,28);g.fill();g.fillStyle=color;g.font='bold 44px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,66);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(5.2,1.3,1);return s}
+
+// Street, plaza, animated fountain
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x8fbf7f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(22,.12,180,0xd9c7a7,0,.06,0);box(180,.1,16,0xe5d3ae,0,.05,0);box(16,.1,180,0xe8d8b8,-42,.04,0);box(16,.1,180,0xe8d8b8,42,.04,0);
+for(let z=-86;z<=86;z+=4){box(20.8,.03,.18,0xffffff,0,.14,z)}
+const fountain=new THREE.Group();fountain.position.set(0,0,-18);scene.add(fountain);
+cyl(3.2,3.5,.7,0xb8c7d9,0,.35,0,fountain);const water=cyl(2.8,2.8,.18,0x38bdf8,0,.78,0,fountain);cyl(.25,.4,2.2,0xdbeafe,0,1.5,0,fountain);
+const drops=[];for(let i=0;i<42;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xbfefff}));d.userData={a:i/42*Math.PI*2,p:Math.random()};fountain.add(d);drops.push(d)}
+
+const shops=[
+ {name:'☕ Cà Phê NQV',type:'cafe',x:-15,z:-8,c:0xffb703,roof:0x7c2d12},
+ {name:'🍜 Phở Vinh',type:'food',x:15,z:-8,c:0xfb7185,roof:0x991b1b},
+ {name:'🧋 Trà Sữa Phố',type:'cafe',x:-15,z:14,c:0xa78bfa,roof:0x5b21b6},
+ {name:'🍔 Burger Đêm',type:'food',x:15,z:14,c:0x34d399,roof:0x065f46},
+ {name:'🍰 Bánh Ngọt',type:'food',x:-15,z:34,c:0xf9a8d4,roof:0x9d174d},
+ {name:'📚 Sách & Cafe',type:'cafe',x:15,z:34,c:0x60a5fa,roof:0x1e40af},
+ {name:'🍕 Pizza Phố',type:'food',x:-17,z:-34,c:0xf97316,roof:0x7c2d12},
+ {name:'🍵 Trà Đạo',type:'cafe',x:17,z:-34,c:0x84cc16,roof:0x365314},
+ {name:'🍦 Kem Mùa Hè',type:'food',x:-17,z:58,c:0x38bdf8,roof:0x075985},
+ {name:'☕ Cafe Sân Thượng',type:'cafe',x:17,z:58,c:0xd97706,roof:0x451a03},
+ {name:'🍣 Sushi Phố',type:'food',x:-57,z:-18,c:0xe11d48,roof:0x500724},
+ {name:'🥐 Tiệm Bánh Pháp',type:'cafe',x:57,z:-18,c:0xfacc15,roof:0x713f12},
+ {name:'🍗 Gà Rán NQV',type:'food',x:-57,z:24,c:0xef4444,roof:0x7f1d1d},
+ {name:'🧋 Milk Tea House',type:'cafe',x:57,z:24,c:0xc084fc,roof:0x581c87}
+];
+const animated=[];
+function building(s){
+ const g=new THREE.Group();g.position.set(s.x,0,s.z);g.rotation.y=s.x<0?Math.PI/2:-Math.PI/2;scene.add(g);
+ box(11,7,8,0xfff7ed,0,3.5,0,g);box(12,.7,9,s.roof,0,7.3,0,g);box(10,2.2,.25,s.c,0,5.8,4.12,g);
+ box(8.6,3.4,.18,0xbae6fd,0,2.2,4.08,g);box(1.5,3.2,.25,0x78350f,-3.4,1.6,4.2,g);
+ for(let i=-2;i<=2;i++){box(1.35,.18,2.4,i%2?s.c:0xffffff,i*1.65,4.15,5.1,g).rotation.x=.35}
+ const sign=textSprite(s.name,'#ffffff','#'+s.roof.toString(16).padStart(6,'0'));sign.position.set(0,8.35,1);g.add(sign);
+ for(let i=0;i<3;i++){const x=-3.5+i*3.5;cyl(.75,.75,.12,0xffffff,x,.85,6.6,g);cyl(.09,.09,.8,0x6b7280,x,.4,6.6,g);
+  const um=cyl(.08,1.55,.55,s.c,x,2.25,6.6,g);animated.push({o:um,f:t=>um.rotation.y=t*.25+i});}
+ // interior counter + moving staff silhouette
+ box(6,1.1,1,0x92400e,0,.55,2.6,g);
+ return g;
+}
+shops.forEach(building);
+// trees, lamps, lanterns, benches
+for(let i=0;i<58;i++){const side=i%2?1:-1,z=-88+i*3.1,x=side*12.5;cyl(.18,.28,2.2,0x7c4a21,x,1.1,z);const leaf=new THREE.Mesh(new THREE.SphereGeometry(1.25,18,14),mat(i%3?0x2f9e44:0x65a30d));leaf.position.set(x,3.1,z);leaf.castShadow=true;scene.add(leaf);animated.push({o:leaf,f:t=>leaf.rotation.z=Math.sin(t+i)*.04})}
+for(let z=-84;z<=84;z+=12)for(const x of[-10.8,10.8,-50,50]){cyl(.07,.09,4.2,0x334155,x,2.1,z);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshBasicMaterial({color:0xffd166}));bulb.position.set(x,4.35,z);scene.add(bulb);const l=new THREE.PointLight(0xffc46b,.55,9);l.position.copy(bulb.position);scene.add(l)}
+for(let z=-80;z<=80;z+=9.5){const line=box(18.4,.035,.035,0x475569,0,6.1,z);for(let x=-8;x<=8;x+=2.7){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.34,14,10),new THREE.MeshBasicMaterial({color:[0xff6b6b,0xffd166,0x4ecdc4,0xa78bfa][Math.abs(Math.round(x+z))%4]}));lamp.scale.y=1.25;lamp.position.set(x,5.65,z);scene.add(lamp);animated.push({o:lamp,f:t=>lamp.position.y=5.65+Math.sin(t*2+x+z)*.09})}}
+for(let i=0;i<24;i++){const x=i%2?9.4:-9.4,z=-82+i*7.2;box(2.4,.18,.65,0x92400e,x,.55,z);box(2.4,.7,.15,0x92400e,x,.95,z+(x>0?.3:-.3))}
+
+function character(name,shirt,skin=0xf2c49b,pants=0x334155){
+ const g=new THREE.Group();
+ const body=box(.72,1.0,.42,shirt,0,1.25,0,g);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),mat(skin));head.position.y=2.08;head.castShadow=true;g.add(head);
+ box(.74,.22,.74,0x2b2118,0,2.34,0,g); // hair/hat base
+ const armL=box(.2,.85,.2,shirt,-.48,1.28,0,g),armR=box(.2,.85,.2,shirt,.48,1.28,0,g);
+ const legL=box(.24,.82,.24,pants,-.2,.42,0,g),legR=box(.24,.82,.24,pants,.2,.42,0,g);
+ armL.geometry.translate(0,-.32,0);armR.geometry.translate(0,-.32,0);legL.geometry.translate(0,-.32,0);legR.geometry.translate(0,-.32,0);
+ const label=textSprite(name,'#fff','rgba(16,22,46,.78)');label.scale.set(2.6,.65,1);label.position.y=3.05;g.add(label);
+ g.userData={armL,armR,legL,legR,body,head,phase:Math.random()*10};
+ scene.add(g);return g;
+}
+function animatePerson(p,t,speed=1){
+ const u=p.userData,s=Math.sin(t*8*speed+u.phase);
+ u.armL.rotation.x=s*.75;u.armR.rotation.x=-s*.75;u.legL.rotation.x=-s*.8;u.legR.rotation.x=s*.8;p.position.y=Math.abs(Math.sin(t*8*speed+u.phase))*.06;
+}
+const player=character('Bạn',0xffb703);player.position.set(save.x||0,0,save.z||8);
+const botNames=['Minh Anh','Tuấn','Linh','Hải','Phương','Đức','Trang','Khoa','Ngọc','Sơn','Mai','Long'];
+const colors=[0x38bdf8,0xfb7185,0x34d399,0xa78bfa,0xf59e0b,0x60a5fa,0xf472b6,0x22c55e];
+const people=[];
+for(let i=0;i<46;i++){
+ const isPlayerSim=i<10;
+ const name=isPlayerSim?botNames[i]+' • người chơi':['Khách','Khách','Nhân viên','Pha chế','Đầu bếp','Chủ quán'][i%6];
+ const p=character(name,colors[i%colors.length], [0xf2c49b,0xd99a68,0xffd7b3][i%3]);
+ p.position.set((Math.random()-.5)*19,0,-82+Math.random()*164);
+ people.push({p,target:new THREE.Vector3((Math.random()-.5)*19,0,-82+Math.random()*164),speed:1.1+Math.random()*1.5,wait:Math.random()*2,sim:isPlayerSim});
+}
+// staff inside/at shops
+shops.forEach((s,i)=>{const p=character(i%2?'Đầu bếp':'Pha chế',i%2?0xffffff:0x7c3aed);p.position.set(s.x+(s.x<0?3.2:-3.2),0,s.z);p.rotation.y=s.x<0?Math.PI/2:-Math.PI/2;people.push({p,target:p.position.clone(),speed:0,wait:999,staff:true,shop:s})});
+
+const chats=['<b>Minh Anh:</b> Cà phê NQV ngon quá! ☕','<b>Tuấn:</b> Ai qua ăn phở không? 🍜','<b>Linh:</b> Phố hôm nay đông vui ghê 🏮','<b>Hải:</b> Mình đang làm pha chế nè 🥤','<b>Phương:</b> Tối nay biểu diễn ở đài phun nước nhé!'];
+let chatI=0;function rotateChat(){$('chat').innerHTML=chats.slice(chatI,chatI+3).join('<br>');chatI=(chatI+1)%chats.length}setInterval(rotateChat,4200);rotateChat();
+
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joyVec={x:0,y:0};
+const joy=$('joy'),knob=$('knob');let joyId=null;
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),max=r.width/2-8;if(m>max){dx*=max/m;dy*=max/m}joyVec={x:dx/max,y:dy/max};knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+const joyEnd=()=>{joyId=null;joyVec={x:0,y:0};knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+
+let camMode=0,camYaw=0,dragging=false,lastX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX});
+addEventListener('pointermove',e=>{if(dragging){camYaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+addEventListener('pointerup',()=>dragging=false);
+$('camera').onclick=()=>{camMode=(camMode+1)%3;toast(['Camera sau nhân vật','Camera toàn cảnh phố','Camera cận cảnh'][camMode])};
+
+function nearestShop(){let best=null,bd=1e9;for(const s of shops){const d=Math.hypot(player.position.x-s.x,player.position.z-s.z);if(d<bd){bd=d;best=s}}return{shop:best,d:bd}}
+function interact(){
+ const{shop,d}=nearestShop();
+ if(d>10){toast('Hãy đi gần một quán rồi tương tác nhé!');return}
+ const staffRole=['chu-cafe','pha-che','chu-an','dau-bep','phuc-vu'].includes(save.role);
+ if(save.role==='khach'){
+   const price=shop.type==='cafe'?35:55;
+   if(save.money<price){toast('Bạn chưa đủ xu. Hãy nhận việc giao món bằng nút Làm việc!');return}
+   save.money-=price;save.rep+=1;toast(`Bạn đã mua món tại ${shop.name} (-${price} xu). Ngon tuyệt! 😋`);
+ }else{
+   const earn=45+Math.floor(Math.random()*55);save.money+=earn;save.rep+=2;save.served++;
+   toast(`Bạn phục vụ khách tại ${shop.name}: +${earn} xu, +2 danh tiếng ⭐`);
+ }
+ $('quest').textContent=save.role==='khach'?'Nhiệm vụ: khám phá các quán, mua món và kết bạn trong phố.':`Nhiệm vụ: phục vụ thêm khách (đã phục vụ ${save.served} lượt).`;
+ persist();hud();
+}
+$('interact').onclick=interact;
+$('work').onclick=()=>{
+ if(save.role==='khach'){const earn=30+Math.floor(Math.random()*40);save.money+=earn;save.rep+=1;toast(`Bạn giao món giúp quán: +${earn} xu 🚴`);persist();hud()}
+ else interact();
+};
+$('logout').onclick=()=>{persist();location.reload()};
+$('start').onclick=()=>{
+ save.name=($('name').value.trim()||'Người chơi');save.role=$('role').value;persist();
+ player.children.at(-1).visible=false;
+ const label=textSprite(save.name+' • '+roles[save.role],'#fff','rgba(124,45,18,.85)');label.scale.set(3.2,.8,1);label.position.y=3.05;player.add(label);
+ $('login').hidden=true;$('hud').hidden=false;$('actions').hidden=false;$('joy').hidden=false;$('chat').hidden=false;
+ hud();toast(`Chào ${save.name}! Dùng WASD/phím mũi tên hoặc cần điều hướng để đi.`);
+};
+if(save.name)toast('Đã tìm thấy tiến trình cũ. Bấm Vào khu phố để chơi tiếp!');
+
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,120));resize();
+
+const clock=new THREE.Clock();let saveTimer=0;const playerVel=new THREE.Vector2();let playerSpeedSmooth=0;
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ // player movement relative to camera yaw
+ let ix=joyVec.x,iz=joyVec.y;
+ if(keys.w||keys.arrowup)iz-=1;if(keys.s||keys.arrowdown)iz+=1;if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;
+ const len=Math.hypot(ix,iz);
+ const active=len>.08&&$('login').hidden;
+ let desiredX=0,desiredZ=0;
+ if(active){ix/=Math.max(1,len);iz/=Math.max(1,len);const sin=Math.sin(camYaw),cos=Math.cos(camYaw);desiredX=(ix*cos-iz*sin)*7.2;desiredZ=(iz*cos+ix*sin)*7.2}
+ const accel=1-Math.exp(-dt*7); // frame-rate independent smoothing
+ playerVel.x+=(desiredX-playerVel.x)*accel;playerVel.y+=(desiredZ-playerVel.y)*accel;
+ const speedNow=Math.hypot(playerVel.x,playerVel.y);playerSpeedSmooth+=(speedNow-playerSpeedSmooth)*(1-Math.exp(-dt*10));
+ if(speedNow>.03&&$('login').hidden){
+   player.position.x=THREE.MathUtils.clamp(player.position.x+playerVel.x*dt,-72,72);
+   player.position.z=THREE.MathUtils.clamp(player.position.z+playerVel.y*dt,-88,88);
+   const targetYaw=Math.atan2(playerVel.x,playerVel.y);let dy=targetYaw-player.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+   player.rotation.y+=dy*(1-Math.exp(-dt*10));
+ }
+ animatePerson(player,t,.12+playerSpeedSmooth/7.2*1.15);
+ save.x=+player.position.x.toFixed(2);save.z=+player.position.z.toFixed(2);
+ saveTimer+=dt;if(saveTimer>4&&$('login').hidden){persist();saveTimer=0}
+ // NPC + simulated players
+ for(const n of people){
+   if(n.staff){animatePerson(n.p,t,.45);n.p.rotation.y+=(Math.sin(t*1.4+n.p.userData.phase)*.002);continue}
+   if(n.wait>0){n.wait-=dt;animatePerson(n.p,t,.15);continue}
+   const dir=n.target.clone().sub(n.p.position);dir.y=0;const d=dir.length();
+   if(d<.5){n.wait=1+Math.random()*3;n.target.set((Math.random()-.5)*19,0,-84+Math.random()*168);if(Math.random()<.35){const s=shops[Math.floor(Math.random()*shops.length)];n.target.set(s.x+(s.x<0?6:-6),0,s.z+(Math.random()-.5)*5)}}
+   else{dir.normalize();n.p.position.addScaledVector(dir,n.speed*dt);const ty=Math.atan2(dir.x,dir.z);let dy=ty-n.p.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));n.p.rotation.y+=dy*(1-Math.exp(-dt*6));animatePerson(n.p,t,n.speed*.75)}
+ }
+ animated.forEach(a=>a.f(t));
+ water.rotation.y=t*.5;
+ drops.forEach(d=>{const p=(t*.65+d.userData.p)%1;d.position.set(Math.cos(d.userData.a)*p*2.4,.9+Math.sin(p*Math.PI)*1.7,Math.sin(d.userData.a)*p*2.4)});
+ // camera modes, responsive
+ const portrait=innerHeight>innerWidth;
+ if(camMode===1){camera.position.set(Math.sin(t*.05)*58,48,Math.cos(t*.05)*58);camera.lookAt(0,1,0)}
+ else{
+   const dist=camMode===2?7:(portrait?15:12),height=camMode===2?4:(portrait?10:7.5);
+   const target=new THREE.Vector3(player.position.x-Math.sin(camYaw)*dist,height,player.position.z+Math.cos(camYaw)*dist);
+   camera.position.lerp(target,1-Math.exp(-dt*4.5));camera.lookAt(player.position.x,1.8,player.position.z-2);
+ }
+ renderer.render(scene,camera);
+}
+loop();
+</script>
+</body>
+</html>
