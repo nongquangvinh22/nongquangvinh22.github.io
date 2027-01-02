@@ -1,0 +1,55 @@
+name: Build NQV Save APK
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-nqv-save.yml'
+      - 'projects/nqv-save/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Giải mã logo NQV Save
+        working-directory: projects/nqv-save
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 --decode assets/logo.b64 > app/src/main/res/drawable-nodpi/nqv_save_logo.jpg
+          file app/src/main/res/drawable-nodpi/nqv_save_logo.jpg
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Cài Android SDK 35
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build APK
+        working-directory: projects/nqv-save
+        run: gradle clean assembleDebug --no-daemon --stacktrace
+      - name: Phát hành APK công khai
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp projects/nqv-save/app/build/outputs/apk/debug/app-debug.apk NQV-Save-v1.0.0.apk
+          ls -lh NQV-Save-v1.0.0.apk
+          sha256sum NQV-Save-v1.0.0.apk
+          if gh release view nqv-save-v1.0.0 >/dev/null 2>&1; then
+            gh release upload nqv-save-v1.0.0 NQV-Save-v1.0.0.apk --clobber
+          else
+            gh release create nqv-save-v1.0.0 NQV-Save-v1.0.0.apk --title "NQV Save v1.0.0" --notes "NQV Save — tải video TikTok/Douyin và ảnh không logo. © Nông Quang Vinh. Android 10+."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NQV-Save-APK
+          path: NQV-Save-v1.0.0.apk
+          retention-days: 30
